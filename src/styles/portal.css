@@ -2025,3 +2025,15 @@ button.tile p{font-size:14px;color:var(--p-ink-2);line-height:1.45}
 .art-cos{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:20px 0}
 .art-cos span{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--p-ink-3)}
 .art-cos a{padding:5px 12px;border:1px solid var(--p-blue-rule);background:var(--p-blue-soft);border-radius:99px;font-size:14px;font-weight:700;color:var(--p-blue-ink);text-decoration:none}
+
+/* /pauta em dois passos: opção de áudio, links recolhidos e barra fixa só no celular */
+.pt-audio{display:flex;align-items:flex-start;gap:12px;margin:2px 0 14px;padding:12px 14px;border:1px solid var(--p-rule);border-radius:10px;cursor:pointer;background:var(--p-soft)}
+.pt-audio input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--p-blue)}
+.pt-audio span{display:grid;gap:2px}
+.pt-audio b{font-size:14.5px}
+.pt-audio small{font-size:13px;color:var(--p-ink-3)}
+.pt-links{margin-top:12px;border-top:1px solid var(--p-rule);padding-top:10px}
+.pt-links summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--p-ink-2);padding:4px 0}
+.pt-links[open] summary{margin-bottom:10px}
+.pt-consent-note{margin-top:12px}
+@media (min-width:901px){ .pt-bar{display:none} }

@@ -14,6 +14,7 @@ import {
   DESC_MIN,
   maskPhone,
   validatePauta,
+  validatePautaInicio,
   type PautaErrors,
   type PautaInput,
 } from "@/lib/pauta-validate";
@@ -132,28 +133,39 @@ const EMPTY: PautaInput = {
 
 const ORDER: (keyof PautaInput)[] = [
   "nome",
-  "cargo",
+  "whatsapp",
   "empresa",
+  "cargo",
   "site",
   "instagram",
   "linkedin",
-  "whatsapp",
   "email",
   "descricao",
   "link_noticia",
   "consentimento",
 ];
 
+/* Passo 1 leve (nome, WhatsApp e empresa) já grava o lead no CRM; a história vem no passo 2,
+   por texto ou "prefiro contar por áudio no WhatsApp". */
 const STEP_KEYS: Record<number, (keyof PautaInput)[]> = {
-  1: ["empresa", "descricao", "site", "instagram"],
-  2: ["nome", "cargo", "whatsapp", "email"],
-  3: ["linkedin", "link_noticia", "consentimento"],
+  1: ["nome", "whatsapp", "empresa"],
+  2: [
+    "descricao",
+    "email",
+    "cargo",
+    "site",
+    "instagram",
+    "linkedin",
+    "link_noticia",
+    "consentimento",
+  ],
 };
-const STEP_NAMES = ["Sua empresa", "Seus dados", "Enviar"];
+const STEP_NAMES = ["Seus dados", "Sua história"];
+const INICIO_KEY = "ianews-pauta-inicio";
 
 function scrollToForm() {
   document.getElementById("enviar")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  setTimeout(() => document.getElementById("pt-empresa")?.focus({ preventScroll: true }), 450);
+  setTimeout(() => document.getElementById("pt-nome")?.focus({ preventScroll: true }), 450);
 }
 
 function PautaPage() {
@@ -165,6 +177,10 @@ function PautaPage() {
   const [sending, setSending] = useState(false);
   const [doneName, setDoneName] = useState<string | null>(null);
   const [step, setStep] = useState(1);
+  const [audio, setAudio] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [showBar, setShowBar] = useState(false);
+  const inicio = useRef<{ id: string; token: string } | null>(null);
   const hp = useRef<HTMLInputElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const origem = useRef<string | null>(null);
@@ -180,11 +196,31 @@ function PautaPage() {
     } catch {
       origem.current = null;
     }
+    try {
+      const salvo = JSON.parse(sessionStorage.getItem(INICIO_KEY) ?? "null") as {
+        id?: string;
+        token?: string;
+      } | null;
+      if (salvo?.id && salvo.token) inicio.current = { id: salvo.id, token: salvo.token };
+    } catch {
+      /* sem armazenamento */
+    }
   }, []);
 
   useEffect(() => {
     if (doneName) doneRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [doneName]);
+
+  // Barra fixa: aparece quando o formulário sai da tela (e some quando ele volta).
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setShowBar(!e.isIntersecting), {
+      rootMargin: "0px 0px -20% 0px",
+    });
+    io.observe(card);
+    return () => io.disconnect();
+  }, []);
 
   function set<K extends keyof PautaInput>(key: K, value: PautaInput[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -203,9 +239,10 @@ function PautaPage() {
     }, 60);
   }
 
-  function next() {
-    const { errors: found } = validatePauta(form);
-    const keys = STEP_KEYS[step] ?? [];
+  async function next() {
+    if (saving) return;
+    const { errors: found } = validatePautaInicio(form);
+    const keys = STEP_KEYS[1];
     const stepErrors: PautaErrors = {};
     for (const k of keys) if (found[k]) stepErrors[k] = found[k];
     if (Object.keys(stepErrors).length) {
@@ -214,15 +251,61 @@ function PautaPage() {
       if (first) document.getElementById(`pt-${first}`)?.focus();
       return;
     }
-    goStep(step + 1);
+    setFailMsg(null);
+    // O passo 1 já grava o lead: se a pessoa parar aqui, a redação chama no WhatsApp em até 24h.
+    if (!inicio.current) {
+      setSaving(true);
+      try {
+        const res = await fetch("/api/public/pauta", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            etapa: "inicio",
+            nome: form.nome,
+            whatsapp: form.whatsapp,
+            empresa: form.empresa,
+            empresa_site: hp.current?.value ?? "",
+            origem_path: origem.current,
+            article_slug: search.materia ?? null,
+            utm_source: search.utm_source ?? null,
+            utm_medium: search.utm_medium ?? null,
+            utm_campaign: search.utm_campaign ?? null,
+          }),
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          id?: string;
+          token?: string;
+          errors?: PautaErrors;
+        };
+        if (json.errors) {
+          setErrors((prev) => ({ ...prev, ...json.errors }));
+          return;
+        }
+        if (json.ok && json.id && json.token) {
+          inicio.current = { id: json.id, token: json.token };
+          try {
+            sessionStorage.setItem(INICIO_KEY, JSON.stringify(inicio.current));
+          } catch {
+            /* sem armazenamento: segue sem retomar */
+          }
+          trackCta({ event: "convert", placement: "pauta-form", variant: "passo-1" });
+        }
+      } catch {
+        /* falha de rede: o passo 2 grava a pauta completa do mesmo jeito */
+      } finally {
+        setSaving(false);
+      }
+    }
+    goStep(2);
   }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (sending) return;
-    if (step < 3) return next();
+    if (step < 2) return void next();
     setFailMsg(null);
-    const { errors: found } = validatePauta(form);
+    const { errors: found } = validatePauta({ ...form, consentimento: true }, { audio });
     if (Object.keys(found).length) {
       setErrors(found);
       const first = ORDER.find((k) => found[k]);
@@ -242,6 +325,10 @@ function PautaPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...form,
+          consentimento: true,
+          audio,
+          id: inicio.current?.id ?? null,
+          token: inicio.current?.token ?? null,
           empresa_site: hp.current?.value ?? "",
           origem_path: origem.current,
           article_slug: search.materia ?? null,
@@ -259,6 +346,13 @@ function PautaPage() {
         setDoneName(form.nome.trim().split(/\s+/)[0] ?? "");
         setForm(EMPTY);
         setStep(1);
+        setAudio(false);
+        inicio.current = null;
+        try {
+          sessionStorage.removeItem(INICIO_KEY);
+        } catch {
+          /* sem armazenamento */
+        }
         markConverted("pauta");
         trackCta({ event: "convert", placement: "pauta-form", variant: "enviada" });
         return;
@@ -397,7 +491,7 @@ function PautaPage() {
                     autoComplete="off"
                     aria-hidden="true"
                   />
-                  <div className="pt2-steps" aria-label={`Passo ${step} de 3`}>
+                  <div className="pt2-steps" aria-label={`Passo ${step} de 2`}>
                     {STEP_NAMES.map((n, i) => (
                       <button
                         key={n}
@@ -414,71 +508,15 @@ function PautaPage() {
 
                   {step === 1 ? (
                     <fieldset>
-                      <legend className="step-l">Conte sobre a empresa</legend>
+                      <legend className="step-l">
+                        Comece por aqui <small>Leva 20 segundos</small>
+                      </legend>
                       <div className="biz-fields">
-                        {field("empresa", "Empresa", {
-                          autoComplete: "organization",
-                          maxLength: 160,
-                          placeholder: "Nome da empresa",
-                          full: true,
-                        })}
-                        <label className="f full" htmlFor="pt-descricao">
-                          <span>O que sua empresa faz com IA?</span>
-                          <textarea
-                            className={"field" + (errors.descricao ? " pt-bad" : "")}
-                            id="pt-descricao"
-                            rows={5}
-                            maxLength={DESC_MAX}
-                            value={form.descricao}
-                            aria-invalid={errors.descricao ? true : undefined}
-                            aria-describedby="pt-descricao-count"
-                            placeholder="O produto, o resultado, o problema que a IA resolve e números que você pode mostrar."
-                            onChange={(e) => set("descricao", e.target.value)}
-                          />
-                          <span className="pt-count" id="pt-descricao-count">
-                            {errors.descricao ? (
-                              <span className="pt-err">{errors.descricao}</span>
-                            ) : (
-                              <span className="pt-tip">
-                                Ex.: “Nosso agente atende 3 mil clientes por mês”
-                              </span>
-                            )}
-                            <span
-                              className={descLen > 0 && descLen < DESC_MIN ? "pt-low" : undefined}
-                            >
-                              {descLen}/{DESC_MAX}
-                            </span>
-                          </span>
-                        </label>
-                        {field("site", "Site", {
-                          inputMode: "url",
-                          maxLength: 300,
-                          placeholder: "empresa.com.br",
-                          optional: true,
-                        })}
-                        {field("instagram", "Instagram", {
-                          maxLength: 300,
-                          placeholder: "@perfil",
-                          optional: true,
-                        })}
-                      </div>
-                    </fieldset>
-                  ) : null}
-
-                  {step === 2 ? (
-                    <fieldset>
-                      <legend className="step-l">Como a redação fala com você</legend>
-                      <div className="biz-fields">
-                        {field("nome", "Nome completo", {
+                        {field("nome", "Seu nome", {
                           autoComplete: "name",
                           maxLength: 160,
-                          placeholder: "Seu nome",
+                          placeholder: "Nome completo",
                           full: true,
-                        })}
-                        {field("cargo", "Cargo", {
-                          autoComplete: "organization-title",
-                          maxLength: 120,
-                          placeholder: "CEO, fundador, marketing...",
                         })}
                         {field("whatsapp", "WhatsApp", {
                           type: "tel",
@@ -487,59 +525,113 @@ function PautaPage() {
                           maxLength: 16,
                           placeholder: "(00) 00000-0000",
                         })}
+                        {field("empresa", "Empresa", {
+                          autoComplete: "organization",
+                          maxLength: 160,
+                          placeholder: "Nome da empresa",
+                        })}
+                      </div>
+                    </fieldset>
+                  ) : null}
+
+                  {step === 2 ? (
+                    <fieldset>
+                      <legend className="step-l">O que sua empresa faz com IA?</legend>
+                      <label className="pt-audio" htmlFor="pt-audio">
+                        <input
+                          id="pt-audio"
+                          type="checkbox"
+                          checked={audio}
+                          onChange={(e) => {
+                            setAudio(e.target.checked);
+                            if (errors.descricao)
+                              setErrors((p) => ({ ...p, descricao: undefined }));
+                          }}
+                        />
+                        <span>
+                          <b>Prefiro contar por áudio no WhatsApp</b>
+                          <small>A redação chama você e ouve a história.</small>
+                        </span>
+                      </label>
+                      <div className="biz-fields">
+                        {!audio ? (
+                          <label className="f full" htmlFor="pt-descricao">
+                            <span>Conte em poucas linhas</span>
+                            <textarea
+                              className={"field" + (errors.descricao ? " pt-bad" : "")}
+                              id="pt-descricao"
+                              rows={4}
+                              maxLength={DESC_MAX}
+                              value={form.descricao}
+                              aria-invalid={errors.descricao ? true : undefined}
+                              aria-describedby="pt-descricao-count"
+                              placeholder="O produto, o resultado, o problema que a IA resolve e números que você pode mostrar."
+                              onChange={(e) => set("descricao", e.target.value)}
+                            />
+                            <span className="pt-count" id="pt-descricao-count">
+                              {errors.descricao ? (
+                                <span className="pt-err">{errors.descricao}</span>
+                              ) : (
+                                <span className="pt-tip">
+                                  Ex.: “Nosso agente atende 3 mil clientes por mês”
+                                </span>
+                              )}
+                              <span
+                                className={descLen > 0 && descLen < DESC_MIN ? "pt-low" : undefined}
+                              >
+                                {descLen}/{DESC_MAX}
+                              </span>
+                            </span>
+                          </label>
+                        ) : null}
                         {field("email", "E-mail", {
                           type: "email",
                           inputMode: "email",
                           autoComplete: "email",
                           maxLength: 254,
                           placeholder: "voce@empresa.com.br",
-                          full: true,
+                        })}
+                        {field("cargo", "Cargo", {
+                          autoComplete: "organization-title",
+                          maxLength: 120,
+                          placeholder: "CEO, fundador, marketing...",
+                          optional: true,
                         })}
                       </div>
-                    </fieldset>
-                  ) : null}
-
-                  {step === 3 ? (
-                    <fieldset>
-                      <legend className="step-l">
-                        Quase lá <small>Os links ajudam a redação, mas são opcionais</small>
-                      </legend>
-                      <div className="biz-fields">
-                        {field("linkedin", "LinkedIn", {
-                          inputMode: "url",
-                          maxLength: 300,
-                          placeholder: "linkedin.com/in/... ou /company/...",
-                          optional: true,
-                          full: true,
-                        })}
-                        {field("link_noticia", "Notícia ou press release", {
-                          inputMode: "url",
-                          maxLength: 300,
-                          placeholder: "https://...",
-                          optional: true,
-                          full: true,
-                        })}
-                      </div>
-                      <label className="pt-consent" htmlFor="pt-consentimento">
-                        <input
-                          id="pt-consentimento"
-                          type="checkbox"
-                          checked={form.consentimento}
-                          onChange={(e) => set("consentimento", e.target.checked)}
-                          aria-invalid={errors.consentimento ? true : undefined}
-                        />
-                        <span>
-                          Concordo que a IA News use estes dados para avaliar minha pauta e entrar
-                          em contato. Nada é compartilhado com terceiros.{" "}
-                          <Link to="/termos" hash="pauta">
-                            Política de privacidade
-                          </Link>
-                          .
-                          {errors.consentimento ? (
-                            <span className="pt-err">{errors.consentimento}</span>
-                          ) : null}
-                        </span>
-                      </label>
+                      <details className="pt-links">
+                        <summary>
+                          Links da empresa <small className="pt-opt">opcional</small>
+                        </summary>
+                        <div className="biz-fields">
+                          {field("site", "Site", {
+                            inputMode: "url",
+                            maxLength: 300,
+                            placeholder: "empresa.com.br",
+                          })}
+                          {field("instagram", "Instagram", {
+                            maxLength: 300,
+                            placeholder: "@perfil",
+                          })}
+                          {field("linkedin", "LinkedIn", {
+                            inputMode: "url",
+                            maxLength: 300,
+                            placeholder: "linkedin.com/in/... ou /company/...",
+                          })}
+                          {field("link_noticia", "Notícia ou press release", {
+                            inputMode: "url",
+                            maxLength: 300,
+                            placeholder: "https://...",
+                          })}
+                        </div>
+                      </details>
+                      <p className="fine pt-consent-note">
+                        Ao enviar, você concorda que a IA News use estes dados para avaliar a pauta
+                        e falar com você. Nada é compartilhado com terceiros.{" "}
+                        <Link to="/termos" hash="pauta">
+                          Política de privacidade
+                        </Link>
+                        .
+                      </p>
                     </fieldset>
                   ) : null}
 
@@ -549,11 +641,16 @@ function PautaPage() {
                         Voltar
                       </button>
                     ) : (
-                      <span className="fine">Leva cerca de 3 minutos.</span>
+                      <span className="fine">Grátis. A redação responde em até 2 dias úteis.</span>
                     )}
-                    {step < 3 ? (
-                      <button type="button" className="btn blue" onClick={next}>
-                        Continuar
+                    {step < 2 ? (
+                      <button
+                        type="button"
+                        className="btn blue"
+                        onClick={() => void next()}
+                        disabled={saving}
+                      >
+                        {saving ? "Salvando…" : "Continuar"}
                       </button>
                     ) : (
                       <button className="btn blue" type="submit" disabled={sending}>
@@ -579,7 +676,10 @@ function PautaPage() {
               <li>
                 <i>1</i>
                 <b>Você envia a pauta</b>
-                <span>Pelo formulário acima, em cerca de 3 minutos.</span>
+                <span>
+                  Pelo formulário acima: nome, WhatsApp e empresa, depois a história (texto ou
+                  áudio).
+                </span>
               </li>
               <li>
                 <i>2</i>
@@ -651,6 +751,24 @@ function PautaPage() {
             </div>
           </section>
         </div>
+
+        {/* Botão fixo no celular, enquanto o formulário está fora da tela */}
+        {!doneName ? (
+          <div className={"plv-bar pt-bar" + (showBar ? " on" : "")} aria-hidden={!showBar}>
+            <span className="plv-bar-txt">
+              <b>Sua empresa usa IA?</b>
+              <small>Grátis · resposta em até 2 dias</small>
+            </span>
+            <button
+              className="btn blue"
+              type="button"
+              onClick={scrollToForm}
+              tabIndex={showBar ? 0 : -1}
+            >
+              Enviar minha pauta
+            </button>
+          </div>
+        ) : null}
       </main>
       <SiteFooter />
     </>

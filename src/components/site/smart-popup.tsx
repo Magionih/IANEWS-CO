@@ -303,6 +303,12 @@ export function SmartPopup() {
 
     const atual = interesseDe(pathname);
     const naPaginaDeForm = atual === "pauta" || atual === "anuncie" || atual === "empresas";
+    // Quem chegou por anúncio já está na página da ação: sem pop-up de tempo ali.
+    if (
+      naPaginaDeForm &&
+      /[?&]utm_source=(meta|facebook|instagram|ig|fb)\b/i.test(window.location.search)
+    )
+      return;
     const mobile = window.matchMedia("(max-width: 820px)").matches;
     const entrouEm = Date.now();
     let interagiu = false;
