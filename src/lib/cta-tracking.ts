@@ -30,6 +30,8 @@ export function getLeadContext(articleSlug?: string | null) {
   };
 }
 
+let ultimoClique: { p: string; t: number } | null = null;
+
 export function trackCta(input: {
   event: CtaEvent;
   placement: string;
@@ -38,6 +40,12 @@ export function trackCta(input: {
   leadEmail?: string | null;
 }) {
   if (typeof window === "undefined") return;
+  // O mesmo clique pode vir do componente e do rastreador geral: grava uma vez só.
+  if (input.event === "click") {
+    const agora = Date.now();
+    if (ultimoClique && ultimoClique.p === input.placement && agora - ultimoClique.t < 800) return;
+    ultimoClique = { p: input.placement, t: agora };
+  }
   const payload = JSON.stringify({
     ...input,
     variant: input.variant ?? "default",

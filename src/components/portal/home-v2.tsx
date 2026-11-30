@@ -201,19 +201,6 @@ export function HomeDestaques({ items, emAlta }: { items: DestaqueRow[]; emAlta:
                 </li>
               ))}
             </ol>
-            <Link
-              to="/pauta"
-              className="v2-alta-cta"
-              onClick={() =>
-                trackCta({ event: "click", placement: "home-em-alta", variant: "pauta" })
-              }
-            >
-              <span>
-                <b>Sua empresa usa IA?</b>
-                <span>Conte a sua história para a redação.</span>
-              </span>
-              <i aria-hidden="true">→</i>
-            </Link>
           </aside>
         ) : null}
       </div>
@@ -383,8 +370,8 @@ export function HomeCta({ kind }: { kind: "pauta" | "eventos" | "protagonistas" 
           ✦
         </span>
         <p>
-          <b>A próxima história pode ser a da sua empresa.</b> Se você usa IA de verdade no negócio,
-          a redação quer saber.
+          <b>Sua empresa usa IA?</b> A próxima história pode ser a sua. Se você usa IA de verdade no
+          negócio, a redação quer saber.
         </p>
         <Link to="/pauta" className="btn blue s" onClick={onClick}>
           Enviar pauta

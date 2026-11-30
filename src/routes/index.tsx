@@ -173,10 +173,8 @@ function PortalHome() {
           <HomeCta kind="pauta" />
           <HomeNews items={news} />
           <HomeRankingV2 tools={tools} />
-          <HomeCta kind="eventos" />
           <HomeBrasil items={brItems} isBrasil={isBrasil} />
           <HomeCta kind="protagonistas" />
-          <HomeNewsletter week={week} />
           <HomeMaisNoticias items={mais} />
           <HomeCta kind="anuncie" />
           <HomeBizBand />

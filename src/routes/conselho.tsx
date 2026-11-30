@@ -140,25 +140,32 @@ function ConselhoPage() {
                       <legend className="pc2-sr">Seus dados</legend>
                       <div className="biz-fields">
                         <Campo f={f} k="nome" rotulo="Nome completo" autoComplete="name" maxLength={160} placeholder="Seu nome" cheio />
-                        <Campo f={f} k="empresa" rotulo="Empresa" autoComplete="organization" maxLength={160} placeholder="Nome da empresa" />
-                        <Campo f={f} k="cargo" rotulo="Cargo" opcional autoComplete="organization-title" maxLength={120} placeholder="Fundador, CEO..." />
                         <Campo f={f} k="whatsapp" rotulo="WhatsApp" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={16} placeholder="(00) 00000-0000" />
-                        <Campo f={f} k="email" rotulo="E-mail" type="email" inputMode="email" autoComplete="email" maxLength={254} placeholder="voce@empresa.com.br" />
+                        <Campo f={f} k="empresa" rotulo="Empresa" autoComplete="organization" maxLength={160} placeholder="Nome da empresa" />
+                        <Campo f={f} k="email" rotulo="E-mail" type="email" inputMode="email" autoComplete="email" maxLength={254} placeholder="voce@empresa.com.br" cheio />
+                      </div>
+                    </fieldset>
+                    <details className="pc2-more">
+                      <summary>
+                        Quer adiantar a conversa? <small>opcional</small>
+                      </summary>
+                      <div className="biz-fields">
+                        <Campo f={f} k="cargo" rotulo="Cargo" opcional autoComplete="organization-title" maxLength={120} placeholder="Fundador, CEO..." />
                         <Campo f={f} k="linkedin" rotulo="LinkedIn ou site" opcional maxLength={300} placeholder="linkedin.com/in/..." />
                         <Escolha f={f} k="porte" rotulo="Pessoas na empresa" opcoes={PORTES} opcional />
                       </div>
-                    </fieldset>
-                    <Pilulas f={f} k="perfil" legenda="Você" opcoes={PERFIS} />
-                    <div className="biz-fields">
-                      <Texto
-                        f={f}
-                        k="caso"
-                        rotulo="O que você faz com IA, e um resultado"
-                        max={MAX.caso}
-                        linhas={3}
-                        placeholder="Ex.: implantamos agentes de atendimento em 40 clínicas; o tempo de resposta caiu de 2 horas para 3 minutos."
-                      />
-                    </div>
+                      <Pilulas f={f} k="perfil" legenda="Você" opcoes={PERFIS} />
+                      <div className="biz-fields">
+                        <Texto
+                          f={f}
+                          k="caso"
+                          rotulo="O que você faz com IA, e um resultado"
+                          max={MAX.caso}
+                          linhas={3}
+                          placeholder="Ex.: implantamos agentes de atendimento em 40 clínicas; o tempo de resposta caiu de 2 horas para 3 minutos."
+                        />
+                      </div>
+                    </details>
 
                     <fieldset className="ins-slots" data-campo="horario">
                       <legend className="pc2-legend">Horário da conversa de 15 minutos (Brasília)</legend>

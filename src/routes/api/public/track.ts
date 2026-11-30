@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHash } from "crypto";
+import { tokenDaVisita } from "@/lib/visita-token.server";
 import { rateLimited } from "@/lib/rate-limit.server";
 
 function parseUA(ua: string) {
@@ -80,6 +81,8 @@ export const Route = createFileRoute("/api/public/track")({
             utm_source: null,
             utm_medium: null,
             utm_campaign: null,
+            utm_content: null,
+            utm_term: null,
           };
           if (body.referrer) {
             try {
@@ -94,6 +97,8 @@ export const Route = createFileRoute("/api/public/track")({
               utm_source: full.searchParams.get("utm_source"),
               utm_medium: full.searchParams.get("utm_medium"),
               utm_campaign: full.searchParams.get("utm_campaign"),
+              utm_content: full.searchParams.get("utm_content")?.slice(0, 120) ?? null,
+              utm_term: full.searchParams.get("utm_term")?.slice(0, 120) ?? null,
             };
           } catch {
             /* ignore */
@@ -106,26 +111,32 @@ export const Route = createFileRoute("/api/public/track")({
             .select("id", { count: "exact", head: true })
             .eq("visitor_hash", visitorHash);
 
-          const { error } = await supabaseAdmin.from("site_visits").insert({
-            path: path.split("?")[0]!.slice(0, 300),
-            title: (body.title ?? "").slice(0, 300) || null,
-            referrer: (body.referrer ?? "").slice(0, 500) || null,
-            referrer_host: referrerHost,
-            utm_source: utm["utm_source"],
-            utm_medium: utm["utm_medium"],
-            utm_campaign: utm["utm_campaign"],
-            visitor_hash: visitorHash,
-            session_id: (body.sessionId ?? "").slice(0, 60),
-            user_id:
-              typeof body.userId === "string" && /^[0-9a-f-]{36}$/i.test(body.userId)
-                ? body.userId
-                : null,
-            device,
-            os,
-            browser,
-            country,
-            is_new_visitor: (count ?? 0) === 0,
-          });
+          const { data: nova, error } = await supabaseAdmin
+            .from("site_visits")
+            .insert({
+              path: path.split("?")[0]!.slice(0, 300),
+              title: (body.title ?? "").slice(0, 300) || null,
+              referrer: (body.referrer ?? "").slice(0, 500) || null,
+              referrer_host: referrerHost,
+              utm_source: utm["utm_source"],
+              utm_medium: utm["utm_medium"],
+              utm_campaign: utm["utm_campaign"],
+              utm_content: utm["utm_content"],
+              utm_term: utm["utm_term"],
+              visitor_hash: visitorHash,
+              session_id: (body.sessionId ?? "").slice(0, 60),
+              user_id:
+                typeof body.userId === "string" && /^[0-9a-f-]{36}$/i.test(body.userId)
+                  ? body.userId
+                  : null,
+              device,
+              os,
+              browser,
+              country,
+              is_new_visitor: (count ?? 0) === 0,
+            } as never)
+            .select("id")
+            .single();
           if (error) console.error("[track] insert", error.message);
           // Leituras por matéria (views_count), para o painel e o ranking de mais lidas
           const m = path.split("?")[0]!.match(/^\/materia\/([a-z0-9-]+)\/?$/);
@@ -136,7 +147,13 @@ export const Route = createFileRoute("/api/public/track")({
             );
             if (e2) console.error("[track] view", e2.message);
           }
-          return Response.json({ ok: !error });
+          const id = (nova as { id?: string } | null)?.id;
+          // id + token: o navegador manda depois a rolagem, o tempo e a velocidade desta visita.
+          return Response.json({
+            ok: !error,
+            id: id ?? null,
+            token: id ? tokenDaVisita(id) : null,
+          });
         } catch (err) {
           console.error("[track] failed", err instanceof Error ? err.message : String(err));
           return Response.json({ ok: false });

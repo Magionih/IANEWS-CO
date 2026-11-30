@@ -72,7 +72,7 @@ export const HUBS: Record<string, HubConfig> = {
       },
     ],
     cta: "newsletter",
-    ctaTitle: "Receba cada movimento da regulação de IA antes das 8h",
+    ctaTitle: "Receba cada movimento da regulação de IA às 7h",
     ctaDescription:
       "A newsletter diária do IA News resume o que mudou na regulamentação e o que isso exige da sua empresa. Grátis, todos os dias.",
     ctaAction: "Assinar a newsletter diária",

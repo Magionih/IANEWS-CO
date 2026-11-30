@@ -14,11 +14,7 @@ import {
 import { SiteFooter } from "@/components/site/footer";
 import { ArticleThumb } from "@/components/portal/article-thumb";
 import { ArticleToc, type TocItem } from "@/components/portal/article-toc";
-import {
-  ArticleEndBand,
-  ArticleInlineCta,
-  ArticleSideSubscribe,
-} from "@/components/portal/article-cta";
+import { ArticleInlineCta, ArticleSidePauta } from "@/components/portal/article-cta";
 import { ArticleShare } from "@/components/portal/article-share";
 import { EDITOR, isIndexable } from "@/lib/seo-quality";
 import { ParticipeCards } from "@/components/site/participe";
@@ -51,6 +47,28 @@ function headingsOf(markdown: string): TocItem[] {
 }
 
 /** Corpo já convertido em HTML (e sanitizado) no servidor. */
+/** O crédito da foto só vira link quando aponta para a página de origem (veículo, site da empresa).
+ *  Arquivo de imagem, nuvem ou armazenamento interno ficam só como texto. */
+function creditoComLink(url?: string | null): boolean {
+  if (!url || !/^https?:\/\//i.test(url)) return false;
+  if (/\.(jpe?g|png|webp|avif|gif)(\?|$)/i.test(url)) return false;
+  return !/(githubusercontent|googleusercontent|drive\.google|weserv|supabase\.co\/storage|cdninstagram|fbcdn)/i.test(
+    url,
+  );
+}
+
+/** Parte o HTML depois do 2º parágrafo, para encaixar o "Leia também" dentro do texto. */
+function depoisDoSegundoParagrafo(html?: string): [string, string] {
+  if (!html) return ["", ""];
+  let pos = -1;
+  for (let i = 0; i < 2; i++) {
+    const at = html.indexOf("</p>", pos + 1);
+    if (at < 0) return [html, ""];
+    pos = at;
+  }
+  return [html.slice(0, pos + 4), html.slice(pos + 4)];
+}
+
 function Html({ html }: { html?: string }) {
   if (!html) return null;
   return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: html }} />;
@@ -307,7 +325,18 @@ function ArticlePage() {
 
   const others: ArticleRow[] = mostRead.filter((a: ArticleRow) => a.slug !== article.slug);
   const next = others.find((a) => a.category === article.category) ?? others[0] ?? null;
-  const readAlso = others.filter((a) => a.slug !== next?.slug).slice(0, 3);
+  // 2 links "Leia também" dentro do texto: primeiro o mesmo tema, depois as mais lidas.
+  const inText = [
+    ...others.filter((a) => a.category === article.category && a.slug !== next?.slug),
+    ...others.filter((a) => a.category !== article.category && a.slug !== next?.slug),
+  ].slice(0, 2);
+  const readAlso = others
+    .filter((a) => a.slug !== next?.slug && !inText.some((b) => b.slug === a.slug))
+    .slice(0, 3);
+  const [topA, topB] = depoisDoSegundoParagrafo(article.body_top_html);
+  // A caixa "Por que isso importa" sai quando o texto já tem a seção "Por que importa".
+  const whyNoTexto = /^#{1,4}\s*por que (isso )?importa/im.test(article.body_markdown ?? "");
+  const mostrarWhy = !!article.why_it_matters && !whyNoTexto;
   const topRead = others.slice(0, 5);
 
   // Índice "Nesta matéria": intertítulos do corpo + blocos editoriais que existirem.
@@ -319,7 +348,7 @@ function ArticlePage() {
     toc.push(item);
   };
   headingsOf(article.body_markdown).forEach(addToc);
-  if (article.why_it_matters) addToc({ id: "s-porque", label: "Por que isso importa" });
+  if (mostrarWhy) addToc({ id: "s-porque", label: "Por que isso importa" });
   if (article.analysis_markdown) addToc({ id: "s-analise", label: "Análise IA News" });
   if (article.business_context) addToc({ id: "s-contexto", label: "Contexto para empresas" });
   if (impacts.length) addToc({ id: "s-impactos", label: "Impactos para empresas" });
@@ -381,8 +410,8 @@ function ArticlePage() {
                 {article.cover_image_url ? (
                   <figcaption className="cap">
                     {photoCredit?.name ? (
-                      photoCredit.url ? (
-                        <a href={photoCredit.url} target="_blank" rel="noopener noreferrer">
+                      creditoComLink(photoCredit.url) ? (
+                        <a href={photoCredit.url!} target="_blank" rel="noopener noreferrer">
                           {photoCredit.name}
                         </a>
                       ) : (
@@ -417,12 +446,35 @@ function ArticlePage() {
               />
 
               <div className="prose">
-                <Html html={article.body_top_html} />
+                <Html html={topA} />
+                {inText.length ? (
+                  <aside className="art-also" aria-label="Leia também">
+                    <span className="art-also-k">Leia também</span>
+                    {inText.map((a) => (
+                      <Link
+                        key={a.slug}
+                        to="/materia/$slug"
+                        params={{ slug: a.slug }}
+                        onClick={() =>
+                          trackCta({
+                            event: "click",
+                            placement: "materia-leia-tambem-texto",
+                            variant: a.slug,
+                            articleSlug: article.slug,
+                          })
+                        }
+                      >
+                        {a.title}
+                      </Link>
+                    ))}
+                  </aside>
+                ) : null}
+                <Html html={topB} />
                 <ArticleInlineCta articleSlug={article.slug} />
                 {bodyBottom ? <Html html={article.body_bottom_html} /> : null}
               </div>
 
-              {article.why_it_matters ? (
+              {mostrarWhy ? (
                 <section className="why-box">
                   <h2 id="s-porque">Por que isso importa</h2>
                   <p className="by">Análise IA News · a leitura da nossa redação</p>
@@ -587,8 +639,6 @@ function ArticlePage() {
                 das fontes acima. O conteúdo não reproduz o texto original.
               </p>
 
-              <ArticleEndBand articleSlug={article.slug} categoryLabel={categoryLabel} />
-
               {next ? (
                 <Link to="/materia/$slug" params={{ slug: next.slug }} className="next-art">
                   <span className="next-txt">
@@ -622,7 +672,7 @@ function ArticlePage() {
 
             <aside className="art-side art-side-flow" aria-label="Mais da IANews">
               <ArticleToc items={toc} />
-              <ArticleSideSubscribe articleSlug={article.slug} />
+              <ArticleSidePauta articleSlug={article.slug} />
               <ArticleShare url={url} title={article.title} />
 
               <div className="box">

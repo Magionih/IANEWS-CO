@@ -2037,3 +2037,14 @@ button.tile p{font-size:14px;color:var(--p-ink-2);line-height:1.45}
 .pt-links[open] summary{margin-bottom:10px}
 .pt-consent-note{margin-top:12px}
 @media (min-width:901px){ .pt-bar{display:none} }
+
+/* Matéria: "Leia também" dentro do texto e cartão lateral da pauta */
+.prose .art-also{display:grid;gap:8px;margin:22px 0;padding:14px 16px;border-left:3px solid var(--p-blue);background:var(--p-soft);border-radius:0 10px 10px 0}
+.prose .art-also-k{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--p-blue-ink)}
+.prose .art-also a{font-family:var(--p-sans,inherit);font-size:16px;font-weight:700;line-height:1.3;color:var(--p-ink);text-decoration:none}
+.prose .art-also a:hover{text-decoration:underline}
+.art-side-pauta{display:grid;gap:8px}
+.art-side-pauta .kick{color:var(--p-blue-ink)}
+.art-side-pauta h3{margin:0}
+.art-side-pauta .t{font-size:14px;color:var(--p-ink-2);margin:0}
+.art-side-pauta .btn{justify-content:center;text-align:center;margin-top:4px}

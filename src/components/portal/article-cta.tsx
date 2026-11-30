@@ -1,4 +1,5 @@
-import { useState, type RefObject } from "react";
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 
 import { PortalSubscribeForm, useSubscribed } from "@/components/site/portal-subscribe";
 import { useCtaImpression } from "@/hooks/use-cta-impression";
@@ -39,56 +40,19 @@ export function ArticleInlineCta({ articleSlug }: { articleSlug: string }) {
   );
 }
 
-/** Faixa de newsletter no fim da matéria (placement materia-fim). */
-export function ArticleEndBand({
-  articleSlug,
-  categoryLabel,
-}: {
-  articleSlug: string;
-  categoryLabel: string;
-}) {
-  const placement = "materia-fim";
-  const ref = useCtaImpression(placement, "band", articleSlug);
-  const { hidden, onDone } = useHideForSubscribed();
-  if (hidden) return null;
-  return (
-    <section
-      className="band art-end-band"
-      ref={ref as unknown as RefObject<HTMLElement>}
-      aria-label="Newsletter IANews"
-    >
-      <div className="txt">
-        <p className="kick">Newsletter IANews</p>
-        <h3>Receba mais sobre {categoryLabel} no seu e-mail</h3>
-        <p>A newsletter diária da IANews, em 5 minutos, com a fonte de cada notícia.</p>
-      </div>
-      <PortalSubscribeForm
-        placement={placement}
-        button="Assinar grátis"
-        articleSlug={articleSlug}
-        onDone={onDone}
-      />
-    </section>
-  );
-}
-
-/** Caixa lateral (placement materia-sidebar), com o grupo gratuito do WhatsApp. */
-export function ArticleSideSubscribe({ articleSlug }: { articleSlug: string }) {
-  const placement = "materia-sidebar";
+/** Cartão lateral: a pauta (que converte ~14%) no lugar da newsletter, que não convertia ali.
+ *  Mantém o grupo gratuito do WhatsApp. Placement materia-sidebar-pauta. */
+export function ArticleSidePauta({ articleSlug }: { articleSlug: string }) {
+  const placement = "materia-sidebar-pauta";
   const ref = useCtaImpression(placement, "card", articleSlug);
-  const { hidden, onDone } = useHideForSubscribed();
-  if (hidden) return null;
   return (
-    <div className="box nl-side" ref={ref}>
-      <h3>5 minutos por dia. Zero hype.</h3>
-      <PortalSubscribeForm
-        placement={placement}
-        button="Assinar grátis"
-        placeholder="Seu e-mail"
-        layout="stack"
-        articleSlug={articleSlug}
-        onDone={onDone}
-      />
+    <div className="box art-side-pauta" ref={ref}>
+      <p className="kick">Envie sua pauta</p>
+      <h3>Sua empresa usa IA?</h3>
+      <p className="t">Conte a história para a redação. É grátis e a resposta sai em até 2 dias.</p>
+      <Link className="btn blue" to="/pauta" search={{ materia: articleSlug }}>
+        Enviar minha pauta
+      </Link>
       <a
         className="wa-link"
         href={WHATSAPP_URL}

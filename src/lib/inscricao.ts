@@ -200,8 +200,7 @@ export function validar(p: Inscricao): { erros: Erros; limpa: Inscricao } {
     if (limpa.resultado.length < 10) erros.resultado = "Diga o resultado, de preferência com um número.";
   }
   if (limpa.tipo === "conselho") {
-    if (!limpa.perfil) erros.perfil = "Escolha a opção que mais combina com você.";
-    if (limpa.caso.length < 40) erros.caso = "Conte em duas frases o que você faz com IA e um resultado.";
+    // Primeiro passo curto: perfil e caso são opcionais; o resto fica para a conversa de 15 minutos.
     if (limpa.horario && Number.isNaN(Date.parse(limpa.horario))) erros.horario = "Escolha um horário da lista.";
   }
   if (limpa.tipo === "projeto") {
