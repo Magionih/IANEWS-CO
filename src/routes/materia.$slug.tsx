@@ -1,5 +1,5 @@
 import { trackCta } from "@/lib/cta-tracking";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { anchorOf, splitBody } from "@/lib/article-text";
 
 import { SiteHeader } from "@/components/site/header";
@@ -22,7 +22,12 @@ import { HUB_LIST } from "@/lib/hubs";
 import { COMPANIES } from "@/lib/companies";
 import { CATEGORY_SEO } from "@/lib/categories";
 import { type CategoryKey, CATEGORY_MAP } from "@/components/site/category-chip";
-import { getArticleBySlug, listMostRead, type ArticleRow } from "@/lib/articles.functions";
+import {
+  getArticleBySlug,
+  resolverSlug,
+  listMostRead,
+  type ArticleRow,
+} from "@/lib/articles.functions";
 import { jsonLd } from "@/lib/json-ld";
 
 /** Usada só nos metadados (og:image / JSON-LD) quando a matéria não tem capa. */
@@ -80,7 +85,14 @@ export const Route = createFileRoute("/materia/$slug")({
       getArticleBySlug({ data: { slug: params.slug } }),
       listMostRead().catch(() => [] as ArticleRow[]),
     ]);
-    if (!article) throw notFound();
+    if (!article) {
+      // Link quebrado (maiúscula, acento, pontuação, caractere invisível, link cortado): vai para a matéria certa.
+      const certo = await resolverSlug({ data: { slug: params.slug } }).catch(() => null);
+      if (certo && certo !== params.slug) {
+        throw redirect({ to: "/materia/$slug", params: { slug: certo }, statusCode: 301 });
+      }
+      throw notFound();
+    }
     return { article, mostRead };
   },
   head: ({ loaderData }) => {

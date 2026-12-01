@@ -98,6 +98,51 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
     };
   });
 
+/** Link de matéria quebrado (maiúsculas, acento, pontuação ou caractere invisível colados no
+ *  WhatsApp, link cortado pela metade): acha a matéria publicada certa para redirecionar. */
+export const resolverSlug = createServerFn({ method: "GET" })
+  .inputValidator((data: { slug: string }) => data)
+  .handler(async ({ data }): Promise<string | null> => {
+    let bruto = String(data.slug ?? "");
+    try {
+      bruto = decodeURIComponent(bruto);
+    } catch {
+      /* já decodificado */
+    }
+    const limpo = bruto
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/-{2,}/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 200);
+    if (limpo.length < 8) return null;
+    const supabase = await serverClient();
+    const agora = new Date().toISOString();
+    const base = () =>
+      supabase
+        .from("articles")
+        .select("slug")
+        .eq("status", "published")
+        .lte("published_at", agora)
+        .order("published_at", { ascending: false })
+        .limit(1);
+    // 1) igual depois de limpar; 2) link cortado (o slug certo começa com o que chegou)
+    const exato = await base().eq("slug", limpo);
+    if (exato.data?.[0]) return exato.data[0].slug as string;
+    const cortado = await base().like("slug", `${limpo.replace(/[%_]/g, "")}%`);
+    if (cortado.data?.[0]) return cortado.data[0].slug as string;
+    // 3) sobrou texto no fim (ponto, aspas, "-1"): o slug certo é o começo do que chegou
+    for (let n = limpo.length - 1; n >= 12; n--) {
+      if (limpo[n] !== "-" && n !== limpo.length - 1) continue;
+      const tentativa = limpo.slice(0, n).replace(/-+$/, "");
+      const r = await base().eq("slug", tentativa);
+      if (r.data?.[0]) return r.data[0].slug as string;
+    }
+    return null;
+  });
+
 export const listMostRead = createServerFn({ method: "GET" }).handler(
   async (): Promise<ArticleRow[]> => {
     const supabase = await serverClient();
