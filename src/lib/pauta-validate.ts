@@ -65,7 +65,10 @@ export const AUDIO_TEXTO =
   "Prefere contar a história por áudio no WhatsApp. Chamar e pedir o áudio.";
 
 /** Passo 1 da /pauta: só nome, WhatsApp e empresa (o lead já entra no CRM). */
-export function validatePautaInicio(p: Pick<PautaInput, "nome" | "whatsapp" | "empresa">) {
+export function validatePautaInicio(
+  p: Pick<PautaInput, "nome" | "whatsapp" | "empresa">,
+  opts: { exigeEmpresa?: boolean } = {},
+) {
   const errors: PautaErrors = {};
   const empty = "Preencha este campo.";
   const clean = {
@@ -75,7 +78,7 @@ export function validatePautaInicio(p: Pick<PautaInput, "nome" | "whatsapp" | "e
   };
   if (!clean.nome) errors.nome = empty;
   else if (clean.nome.length < 3) errors.nome = "Informe o nome completo.";
-  if (!clean.empresa) errors.empresa = empty;
+  if (opts.exigeEmpresa !== false && !clean.empresa) errors.empresa = empty;
   const digits = phoneDigits(clean.whatsapp);
   if (!clean.whatsapp) errors.whatsapp = empty;
   else if (digits.length < 10 || digits.length > 11) errors.whatsapp = "Confira o número com DDD.";
@@ -85,7 +88,7 @@ export function validatePautaInicio(p: Pick<PautaInput, "nome" | "whatsapp" | "e
 
 export function validatePauta(
   p: PautaInput,
-  opts: { audio?: boolean } = {},
+  opts: { audio?: boolean; semEmail?: boolean } = {},
 ): { errors: PautaErrors; clean: PautaInput } {
   const errors: PautaErrors = {};
   const empty = "Preencha este campo.";
@@ -112,8 +115,9 @@ export function validatePauta(
   else if (digits.length < 10 || digits.length > 11) errors.whatsapp = "Confira o número com DDD.";
   else clean.whatsapp = maskPhone(digits);
 
-  if (!clean.email) errors.email = empty;
-  else if (!EMAIL_RE.test(clean.email)) errors.email = "Confira o e-mail.";
+  if (!clean.email) {
+    if (!opts.semEmail) errors.email = empty;
+  } else if (!EMAIL_RE.test(clean.email)) errors.email = "Confira o e-mail.";
 
   if (opts.audio) clean.descricao = AUDIO_TEXTO;
   else if (!clean.descricao) errors.descricao = empty;
@@ -142,3 +146,26 @@ export function validatePauta(
 
   return { errors, clean };
 }
+
+/* Opções do funil do Instagram (/sua-pauta). */
+export const SETORES_PAUTA = [
+  "Saúde",
+  "Varejo e e-commerce",
+  "Serviços",
+  "Indústria",
+  "Educação",
+  "Finanças e seguros",
+  "Jurídico",
+  "Imobiliário e construção",
+  "Marketing e comunicação",
+  "Tecnologia e software",
+  "Agro",
+  "Outro",
+];
+export const FATURAMENTOS_PAUTA = [
+  "Até R$ 500 mil",
+  "R$ 500 mil a R$ 2 milhões",
+  "R$ 2 a R$ 10 milhões",
+  "Mais de R$ 10 milhões",
+];
+export const USOS_IA = ["No dia a dia", "Testando", "Ainda não"];

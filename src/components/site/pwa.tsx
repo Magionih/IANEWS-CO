@@ -42,6 +42,7 @@ export function PwaManager() {
     if (
       window.location.hostname.includes("fgiaeducacao") ||
       window.location.pathname.startsWith("/fgia") ||
+      /^\/(7h|sua-pauta|midia-kit)/.test(window.location.pathname) ||
       window.location.pathname.startsWith("/ingresso")
     )
       return;

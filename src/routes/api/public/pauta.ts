@@ -1,7 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createHash, createHmac, timingSafeEqual } from "crypto";
+import { createHash } from "crypto";
 
-import { validatePauta, validatePautaInicio, type PautaInput } from "@/lib/pauta-validate";
+import {
+  FATURAMENTOS_PAUTA,
+  normalizeInstagram,
+  SETORES_PAUTA,
+  USOS_IA,
+  validatePauta,
+  validatePautaInicio,
+  type PautaInput,
+} from "@/lib/pauta-validate";
+import { tokenDe, tokenOk } from "@/lib/pauta-token.server";
 import { rateLimited } from "@/lib/rate-limit.server";
 
 /* Recebe o formulário da página /pauta, em dois passos:
@@ -11,17 +20,6 @@ import { rateLimited } from "@/lib/rate-limit.server";
       comercial é avisado. Sem id (ou com token inválido), grava uma pauta completa nova, como antes.
    Revalida tudo, descarta robôs (campo isca) e limita envios por hora por IP ou e-mail. */
 
-function segredo() {
-  return process.env.CRON_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "ianews-pauta";
-}
-function tokenDe(id: string) {
-  return createHmac("sha256", segredo()).update(`pauta-inicio:${id}`).digest("hex").slice(0, 40);
-}
-function tokenOk(id: string, token: string) {
-  const a = Buffer.from(tokenDe(id));
-  const b = Buffer.from(token);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 const NOTIFY_TO = ["ianewscomercial@gmail.com"];
 const LIMIT_PER_HOUR = 3;
@@ -48,12 +46,58 @@ export const Route = createFileRoute("/api/public/pauta")({
         // Campo isca: robô preenche, pessoa não vê. Responde sucesso e não grava.
         if (str(body["empresa_site"]).trim()) return Response.json({ ok: true });
 
+        // Funil do Instagram (/sua-pauta): empresa vem no 2º passo, sem e-mail obrigatório.
+        const ig = body["fluxo"] === "instagram";
+        const escolha = (v: unknown, opcoes: string[]) => {
+          const t = str(v, 80).trim();
+          return opcoes.includes(t) ? t : null;
+        };
+        const extrasIg = ig
+          ? {
+              setor: escolha(body["setor"], SETORES_PAUTA),
+              faturamento: escolha(body["faturamento"], FATURAMENTOS_PAUTA),
+              uso_ia: escolha(body["uso_ia"], USOS_IA),
+              newsletter: body["newsletter"] === true,
+              fluxo: "instagram",
+            }
+          : {};
+
+        if (body["etapa"] === "empresa") {
+          // 2º passo do funil: grava empresa, setor, faturamento e uso de IA na pauta iniciada.
+          const id = str(body["id"], 60);
+          const tok = str(body["token"], 80);
+          const empresa = str(body["empresa"], 160).trim();
+          if (!/^[0-9a-f-]{36}$/.test(id) || !tok || !tokenOk(id, tok)) {
+            return Response.json({ ok: false }, { status: 400 });
+          }
+          if (!empresa) {
+            return Response.json(
+              { ok: false, errors: { empresa: "Preencha este campo." } },
+              { status: 422 },
+            );
+          }
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tabela fora dos tipos gerados
+          const { error } = await (supabaseAdmin as any)
+            .from("pauta_leads")
+            .update({ empresa, ...extrasIg })
+            .eq("id", id)
+            .eq("status", "parcial");
+          if (error) console.error("[pauta] empresa update", error.message);
+          return Response.json({ ok: !error });
+        }
+
         if (body["etapa"] === "inicio") {
-          const { errors, clean } = validatePautaInicio({
-            nome: str(body["nome"], 200),
-            whatsapp: str(body["whatsapp"], 40),
-            empresa: str(body["empresa"], 200),
-          });
+          const { errors, clean } = validatePautaInicio(
+            {
+              nome: str(body["nome"], 200),
+              whatsapp: str(body["whatsapp"], 40),
+              empresa: str(body["empresa"], 200),
+            },
+            { exigeEmpresa: !ig },
+          );
+          const insta = normalizeInstagram(str(body["instagram"], 300));
+          if (insta === null) errors.instagram = "Use o @ do perfil.";
           if (Object.keys(errors).length) {
             return Response.json({ ok: false, errors }, { status: 422 });
           }
@@ -72,6 +116,8 @@ export const Route = createFileRoute("/api/public/pauta")({
               cargo: "",
               empresa: clean.empresa,
               whatsapp: clean.whatsapp,
+              instagram: insta || null,
+              ...(ig ? { fluxo: "instagram" } : {}),
               email: "",
               descricao: "",
               consentimento: true,
@@ -112,7 +158,10 @@ export const Route = createFileRoute("/api/public/pauta")({
           link_noticia: str(body["link_noticia"], 300),
           consentimento: body["consentimento"] === true,
         };
-        const { errors, clean } = validatePauta(input, { audio: body["audio"] === true });
+        const { errors, clean } = validatePauta(input, {
+          audio: body["audio"] === true,
+          semEmail: ig,
+        });
         if (Object.keys(errors).length) {
           return Response.json({ ok: false, errors }, { status: 422 });
         }
@@ -136,7 +185,7 @@ export const Route = createFileRoute("/api/public/pauta")({
             .eq(col, value);
         const [byIp, byEmail] = await Promise.all([
           recent("ip_hash", ipHash),
-          recent("email", clean.email),
+          clean.email ? recent("email", clean.email) : Promise.resolve({ count: 0 }),
         ]);
         if (Math.max(byIp.count ?? 0, byEmail.count ?? 0) >= LIMIT_PER_HOUR) {
           return Response.json(
@@ -172,6 +221,7 @@ export const Route = createFileRoute("/api/public/pauta")({
           utm_campaign: optional(body["utm_campaign"], 120),
           device,
           ip_hash: ipHash,
+          ...extrasIg,
         };
 
         const idInicio = str(body["id"], 60);
@@ -209,11 +259,12 @@ export const Route = createFileRoute("/api/public/pauta")({
             ...NOTIFY_TO.map((to) =>
               sendTemplateEmail("pauta-notification", to, {
                 templateData: row,
-                replyTo: row.email,
+                replyTo: row.email || undefined,
               }),
             ),
-            sendTemplateEmail("pauta-confirmation", row.email, {
-              templateData: { nome: row.nome, empresa: row.empresa },
+            row.email &&
+              sendTemplateEmail("pauta-confirmation", row.email, {
+                templateData: { nome: row.nome, empresa: row.empresa },
               replyTo: "ianewscomercial@gmail.com",
             }),
           ]);

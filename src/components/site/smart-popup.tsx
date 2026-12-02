@@ -48,6 +48,9 @@ const INTERVALO_MS = 75_000;
 
 const HIDDEN = [
   "/admin",
+  "/7h",
+  "/sua-pauta",
+  "/midia-kit",
   "/auth",
   "/cadastro",
   "/habitos",

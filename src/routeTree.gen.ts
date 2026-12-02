@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as R7hRouteImport } from './routes/7h'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AnuncieRouteImport } from './routes/anuncie'
 import { Route as AssinarRouteImport } from './routes/assinar'
@@ -29,6 +30,7 @@ import { Route as GenteRouteImport } from './routes/gente'
 import { Route as IngressoRouteImport } from './routes/ingresso'
 import { Route as LinksRouteImport } from './routes/links'
 import { Route as Lista100RouteImport } from './routes/lista100'
+import { Route as MidiaKitRouteImport } from './routes/midia-kit'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
 import { Route as NewsletterRouteImport } from './routes/newsletter'
 import { Route as NoticiasRouteImport } from './routes/noticias'
@@ -40,6 +42,7 @@ import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as SeloRouteImport } from './routes/selo'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SobreRouteImport } from './routes/sobre'
+import { Route as SuaPautaRouteImport } from './routes/sua-pauta'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedHabitosRouteImport } from './routes/_authenticated/habitos'
@@ -65,6 +68,7 @@ import { Route as ApiPublicInscricaoRouteImport } from './routes/api/public/insc
 import { Route as ApiPublicPalcoRouteImport } from './routes/api/public/palco'
 import { Route as ApiPublicPalcoCheckoutRouteImport } from './routes/api/public/palco-checkout'
 import { Route as ApiPublicPautaRouteImport } from './routes/api/public/pauta'
+import { Route as ApiPublicPautaAudioRouteImport } from './routes/api/public/pauta-audio'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
 import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
 import { Route as ApiPublicVisitaRouteImport } from './routes/api/public/visita'
@@ -98,6 +102,11 @@ import { Route as ApiPublicHooksWhatsappRouteImport } from './routes/api/public/
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R7hRoute = R7hRouteImport.update({
+  id: '/7h',
+  path: '/7h',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -194,6 +203,11 @@ const Lista100Route = Lista100RouteImport.update({
   path: '/lista100',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MidiaKitRoute = MidiaKitRouteImport.update({
+  id: '/midia-kit',
+  path: '/midia-kit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewsSitemapDotxmlRoute = NewsSitemapDotxmlRouteImport.update({
   id: '/news-sitemap.xml',
   path: '/news-sitemap.xml',
@@ -247,6 +261,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const SobreRoute = SobreRouteImport.update({
   id: '/sobre',
   path: '/sobre',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuaPautaRoute = SuaPautaRouteImport.update({
+  id: '/sua-pauta',
+  path: '/sua-pauta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermosRoute = TermosRouteImport.update({
@@ -373,6 +392,11 @@ const ApiPublicPalcoCheckoutRoute = ApiPublicPalcoCheckoutRouteImport.update({
 const ApiPublicPautaRoute = ApiPublicPautaRouteImport.update({
   id: '/api/public/pauta',
   path: '/api/public/pauta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPautaAudioRoute = ApiPublicPautaAudioRouteImport.update({
+  id: '/api/public/pauta-audio',
+  path: '/api/public/pauta-audio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicTrackRoute = ApiPublicTrackRouteImport.update({
@@ -536,6 +560,7 @@ const ApiPublicHooksWhatsappRoute = ApiPublicHooksWhatsappRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/7h': typeof R7hRoute
   '/anuncie': typeof AnuncieRoute
   '/assinar': typeof AssinarRoute
   '/aula': typeof AulaRoute
@@ -554,6 +579,7 @@ export interface FileRoutesByFullPath {
   '/ingresso': typeof IngressoRoute
   '/links': typeof LinksRoute
   '/lista100': typeof Lista100Route
+  '/midia-kit': typeof MidiaKitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/newsletter': typeof NewsletterRoute
   '/noticias': typeof NoticiasRoute
@@ -565,6 +591,7 @@ export interface FileRoutesByFullPath {
   '/selo': typeof SeloRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sobre': typeof SobreRoute
+  '/sua-pauta': typeof SuaPautaRoute
   '/termos': typeof TermosRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/habitos': typeof AuthenticatedHabitosRoute
@@ -590,6 +617,7 @@ export interface FileRoutesByFullPath {
   '/api/public/palco': typeof ApiPublicPalcoRoute
   '/api/public/palco-checkout': typeof ApiPublicPalcoCheckoutRoute
   '/api/public/pauta': typeof ApiPublicPautaRoute
+  '/api/public/pauta-audio': typeof ApiPublicPautaAudioRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/visita': typeof ApiPublicVisitaRoute
@@ -622,6 +650,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/7h': typeof R7hRoute
   '/anuncie': typeof AnuncieRoute
   '/assinar': typeof AssinarRoute
   '/aula': typeof AulaRoute
@@ -640,6 +669,7 @@ export interface FileRoutesByTo {
   '/ingresso': typeof IngressoRoute
   '/links': typeof LinksRoute
   '/lista100': typeof Lista100Route
+  '/midia-kit': typeof MidiaKitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/newsletter': typeof NewsletterRoute
   '/noticias': typeof NoticiasRoute
@@ -651,6 +681,7 @@ export interface FileRoutesByTo {
   '/selo': typeof SeloRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sobre': typeof SobreRoute
+  '/sua-pauta': typeof SuaPautaRoute
   '/termos': typeof TermosRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/habitos': typeof AuthenticatedHabitosRoute
@@ -676,6 +707,7 @@ export interface FileRoutesByTo {
   '/api/public/palco': typeof ApiPublicPalcoRoute
   '/api/public/palco-checkout': typeof ApiPublicPalcoCheckoutRoute
   '/api/public/pauta': typeof ApiPublicPautaRoute
+  '/api/public/pauta-audio': typeof ApiPublicPautaAudioRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/visita': typeof ApiPublicVisitaRoute
@@ -710,6 +742,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/7h': typeof R7hRoute
   '/anuncie': typeof AnuncieRoute
   '/assinar': typeof AssinarRoute
   '/aula': typeof AulaRoute
@@ -728,6 +761,7 @@ export interface FileRoutesById {
   '/ingresso': typeof IngressoRoute
   '/links': typeof LinksRoute
   '/lista100': typeof Lista100Route
+  '/midia-kit': typeof MidiaKitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/newsletter': typeof NewsletterRoute
   '/noticias': typeof NoticiasRoute
@@ -739,6 +773,7 @@ export interface FileRoutesById {
   '/selo': typeof SeloRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sobre': typeof SobreRoute
+  '/sua-pauta': typeof SuaPautaRoute
   '/termos': typeof TermosRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/habitos': typeof AuthenticatedHabitosRoute
@@ -764,6 +799,7 @@ export interface FileRoutesById {
   '/api/public/palco': typeof ApiPublicPalcoRoute
   '/api/public/palco-checkout': typeof ApiPublicPalcoCheckoutRoute
   '/api/public/pauta': typeof ApiPublicPautaRoute
+  '/api/public/pauta-audio': typeof ApiPublicPautaAudioRoute
   '/api/public/track': typeof ApiPublicTrackRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/visita': typeof ApiPublicVisitaRoute
@@ -798,6 +834,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/7h'
     | '/anuncie'
     | '/assinar'
     | '/aula'
@@ -816,6 +853,7 @@ export interface FileRouteTypes {
     | '/ingresso'
     | '/links'
     | '/lista100'
+    | '/midia-kit'
     | '/news-sitemap.xml'
     | '/newsletter'
     | '/noticias'
@@ -827,6 +865,7 @@ export interface FileRouteTypes {
     | '/selo'
     | '/sitemap.xml'
     | '/sobre'
+    | '/sua-pauta'
     | '/termos'
     | '/admin'
     | '/habitos'
@@ -852,6 +891,7 @@ export interface FileRouteTypes {
     | '/api/public/palco'
     | '/api/public/palco-checkout'
     | '/api/public/pauta'
+    | '/api/public/pauta-audio'
     | '/api/public/track'
     | '/api/public/unsubscribe'
     | '/api/public/visita'
@@ -884,6 +924,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/7h'
     | '/anuncie'
     | '/assinar'
     | '/aula'
@@ -902,6 +943,7 @@ export interface FileRouteTypes {
     | '/ingresso'
     | '/links'
     | '/lista100'
+    | '/midia-kit'
     | '/news-sitemap.xml'
     | '/newsletter'
     | '/noticias'
@@ -913,6 +955,7 @@ export interface FileRouteTypes {
     | '/selo'
     | '/sitemap.xml'
     | '/sobre'
+    | '/sua-pauta'
     | '/termos'
     | '/admin'
     | '/habitos'
@@ -938,6 +981,7 @@ export interface FileRouteTypes {
     | '/api/public/palco'
     | '/api/public/palco-checkout'
     | '/api/public/pauta'
+    | '/api/public/pauta-audio'
     | '/api/public/track'
     | '/api/public/unsubscribe'
     | '/api/public/visita'
@@ -971,6 +1015,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/7h'
     | '/anuncie'
     | '/assinar'
     | '/aula'
@@ -989,6 +1034,7 @@ export interface FileRouteTypes {
     | '/ingresso'
     | '/links'
     | '/lista100'
+    | '/midia-kit'
     | '/news-sitemap.xml'
     | '/newsletter'
     | '/noticias'
@@ -1000,6 +1046,7 @@ export interface FileRouteTypes {
     | '/selo'
     | '/sitemap.xml'
     | '/sobre'
+    | '/sua-pauta'
     | '/termos'
     | '/_authenticated/admin'
     | '/_authenticated/habitos'
@@ -1025,6 +1072,7 @@ export interface FileRouteTypes {
     | '/api/public/palco'
     | '/api/public/palco-checkout'
     | '/api/public/pauta'
+    | '/api/public/pauta-audio'
     | '/api/public/track'
     | '/api/public/unsubscribe'
     | '/api/public/visita'
@@ -1059,6 +1107,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  R7hRoute: typeof R7hRoute
   AnuncieRoute: typeof AnuncieRoute
   AssinarRoute: typeof AssinarRoute
   AulaRoute: typeof AulaRoute
@@ -1077,6 +1126,7 @@ export interface RootRouteChildren {
   IngressoRoute: typeof IngressoRoute
   LinksRoute: typeof LinksRoute
   Lista100Route: typeof Lista100Route
+  MidiaKitRoute: typeof MidiaKitRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
   NewsletterRoute: typeof NewsletterRoute
   NoticiasRoute: typeof NoticiasRoute
@@ -1088,6 +1138,7 @@ export interface RootRouteChildren {
   SeloRoute: typeof SeloRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SobreRoute: typeof SobreRoute
+  SuaPautaRoute: typeof SuaPautaRoute
   TermosRoute: typeof TermosRoute
   ArtigosInteligenciaArtificialNasEmpresasRoute: typeof ArtigosInteligenciaArtificialNasEmpresasRoute
   AutorHenriqueMagioniRoute: typeof AutorHenriqueMagioniRoute
@@ -1111,6 +1162,7 @@ export interface RootRouteChildren {
   ApiPublicPalcoRoute: typeof ApiPublicPalcoRoute
   ApiPublicPalcoCheckoutRoute: typeof ApiPublicPalcoCheckoutRoute
   ApiPublicPautaRoute: typeof ApiPublicPautaRoute
+  ApiPublicPautaAudioRoute: typeof ApiPublicPautaAudioRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
   ApiPublicVisitaRoute: typeof ApiPublicVisitaRoute
@@ -1149,6 +1201,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/7h': {
+      id: '/7h'
+      path: '/7h'
+      fullPath: '/7h'
+      preLoaderRoute: typeof R7hRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -1284,6 +1343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Lista100RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/midia-kit': {
+      id: '/midia-kit'
+      path: '/midia-kit'
+      fullPath: '/midia-kit'
+      preLoaderRoute: typeof MidiaKitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/news-sitemap.xml': {
       id: '/news-sitemap.xml'
       path: '/news-sitemap.xml'
@@ -1359,6 +1425,13 @@ declare module '@tanstack/react-router' {
       path: '/sobre'
       fullPath: '/sobre'
       preLoaderRoute: typeof SobreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sua-pauta': {
+      id: '/sua-pauta'
+      path: '/sua-pauta'
+      fullPath: '/sua-pauta'
+      preLoaderRoute: typeof SuaPautaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/termos': {
@@ -1534,6 +1607,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/pauta'
       fullPath: '/api/public/pauta'
       preLoaderRoute: typeof ApiPublicPautaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/pauta-audio': {
+      id: '/api/public/pauta-audio'
+      path: '/api/public/pauta-audio'
+      fullPath: '/api/public/pauta-audio'
+      preLoaderRoute: typeof ApiPublicPautaAudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/track': {
@@ -1758,6 +1838,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  R7hRoute: R7hRoute,
   AnuncieRoute: AnuncieRoute,
   AssinarRoute: AssinarRoute,
   AulaRoute: AulaRoute,
@@ -1776,6 +1857,7 @@ const rootRouteChildren: RootRouteChildren = {
   IngressoRoute: IngressoRoute,
   LinksRoute: LinksRoute,
   Lista100Route: Lista100Route,
+  MidiaKitRoute: MidiaKitRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
   NewsletterRoute: NewsletterRoute,
   NoticiasRoute: NoticiasRoute,
@@ -1787,6 +1869,7 @@ const rootRouteChildren: RootRouteChildren = {
   SeloRoute: SeloRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SobreRoute: SobreRoute,
+  SuaPautaRoute: SuaPautaRoute,
   TermosRoute: TermosRoute,
   ArtigosInteligenciaArtificialNasEmpresasRoute:
     ArtigosInteligenciaArtificialNasEmpresasRoute,
@@ -1811,6 +1894,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPalcoRoute: ApiPublicPalcoRoute,
   ApiPublicPalcoCheckoutRoute: ApiPublicPalcoCheckoutRoute,
   ApiPublicPautaRoute: ApiPublicPautaRoute,
+  ApiPublicPautaAudioRoute: ApiPublicPautaAudioRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
   ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,
   ApiPublicVisitaRoute: ApiPublicVisitaRoute,

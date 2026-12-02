@@ -58,7 +58,8 @@ export const subscribeLead = createServerFn({ method: "POST" })
       const { getRequest } = await import("@tanstack/react-start/server");
       const { rateLimited } = await import("@/lib/rate-limit.server");
       const limited = await rateLimited(getRequest(), "newsletter", 6, 600);
-      if (limited) throw new Error("Muitas inscrições em pouco tempo. Tente de novo em alguns minutos.");
+      if (limited)
+        throw new Error("Muitas inscrições em pouco tempo. Tente de novo em alguns minutos.");
     } catch (err) {
       if (err instanceof Error && err.message.startsWith("Muitas")) throw err;
     }
@@ -74,7 +75,9 @@ export const subscribeLead = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: existing } = await supabaseAdmin
       .from("leads")
-      .select("id, email, full_name, phone, source, confirm_token, created_at, confirmed_at, unsubscribed_at, welcome_sent_at")
+      .select(
+        "id, email, full_name, phone, source, confirm_token, created_at, confirmed_at, unsubscribed_at, welcome_sent_at",
+      )
       .eq("email", email)
       .maybeSingle();
 
@@ -97,10 +100,14 @@ export const subscribeLead = createServerFn({ method: "POST" })
         patch.unsubscribed_at = null;
       }
       if (!row.confirmed_at) patch.confirmed_at = new Date().toISOString();
-      if (!row.full_name && data.full_name?.trim()) patch.full_name = data.full_name.trim().slice(0, 160);
+      if (!row.full_name && data.full_name?.trim())
+        patch.full_name = data.full_name.trim().slice(0, 160);
       if (!row.phone && data.phone?.trim()) patch.phone = data.phone.trim().slice(0, 40);
       if (Object.keys(patch).length) {
-        await supabaseAdmin.from("leads").update(patch as never).eq("id", row.id);
+        await supabaseAdmin
+          .from("leads")
+          .update(patch as never)
+          .eq("id", row.id);
       }
       if (!row.welcome_sent_at || row.unsubscribed_at) {
         const { sendWelcomeEmail } = await import("@/lib/lead-funnel.server");
@@ -161,7 +168,6 @@ export const runLeadFollowUpNow = createServerFn({ method: "POST" })
     const { runLeadFollowUp } = await import("@/lib/lead-funnel.server");
     return runLeadFollowUp({});
   });
-
 
 async function assertAdmin(supabase: any, userId: string) {
   const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -297,5 +303,70 @@ export const saveLeadPerfil = createServerFn({ method: "POST" })
       "lead_definir_perfil" as never,
       { p_email: data.email, p_perfil: data.perfil } as never,
     );
+    return { ok: ok === true };
+  });
+
+/* Funil do Instagram (/7h): 3 perguntas logo depois de assinar. */
+export const MOMENTOS_LEAD = [
+  { value: "socio", label: "Sócio ou fundador de empresa" },
+  { value: "gestor", label: "Gestor ou diretor" },
+  { value: "especialista", label: "Especialista ou analista" },
+  { value: "autonomo", label: "Autônomo ou consultor" },
+  { value: "estudante", label: "Estudante" },
+] as const;
+
+export const TEMAS_LEAD = [
+  "Agentes e automação",
+  "Marketing e vendas",
+  "Cibersegurança",
+  "Atendimento",
+  "Dados e finanças",
+  "Saúde",
+  "Jurídico",
+  "Educação",
+  "Robótica",
+  "Ferramentas e produtividade",
+  "Negócios e investimentos",
+] as const;
+
+export const OBJETIVOS_LEAD = [
+  "Ganhar produtividade no trabalho",
+  "Implantar IA na minha empresa",
+  "Vender ou criar soluções de IA",
+  "Crescer na carreira com IA",
+  "Só acompanhar as novidades",
+] as const;
+
+/** Grava momento, temas e objetivo do leitor (vale 1 vez, na primeira hora do cadastro). */
+export const saveLeadQualificacao = createServerFn({ method: "POST" })
+  .inputValidator(
+    (input: { email: string; momento?: string; temas?: string[]; objetivo?: string }) => ({
+      email: String(input?.email ?? "")
+        .trim()
+        .toLowerCase()
+        .slice(0, 255),
+      momento: MOMENTOS_LEAD.some((m) => m.value === input?.momento) ? String(input.momento) : null,
+      temas: (Array.isArray(input?.temas) ? input.temas : [])
+        .map(String)
+        .filter((t) => (TEMAS_LEAD as readonly string[]).includes(t))
+        .slice(0, 11),
+      objetivo: (OBJETIVOS_LEAD as readonly string[]).includes(String(input?.objetivo ?? ""))
+        ? String(input.objetivo)
+        : null,
+    }),
+  )
+  .handler(async ({ data }) => {
+    if (!EMAIL_RE.test(data.email)) return { ok: false };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: ok, error } = await supabaseAdmin.rpc(
+      "lead_qualificar" as never,
+      {
+        p_email: data.email,
+        p_momento: data.momento,
+        p_temas: data.temas,
+        p_objetivo: data.objetivo,
+      } as never,
+    );
+    if (error) console.error("[newsletter] qualificar", error.message);
     return { ok: ok === true };
   });
