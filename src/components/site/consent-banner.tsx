@@ -79,7 +79,7 @@ export function ConsentBanner() {
         <p
           className="fine"
           style={{
-            flex: "1 1 150px",
+            flex: "1 1 120px",
             margin: 0,
             color: "var(--p-ink-2)",
             fontSize: 12.5,
