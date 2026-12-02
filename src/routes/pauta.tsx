@@ -432,10 +432,7 @@ function PautaPage() {
                 sua história: a redação lê todas as pautas e responde em até 2 dias úteis.
               </p>
               {fromAds ? (
-                <p className="pt2-ads-line">
-                  Matéria no portal, no Google, nas redes e na newsletter das 7h. A redação responde
-                  em até 2 dias úteis.
-                </p>
+                <p className="pt2-ads-line">Matéria no portal, no Google e nas redes.</p>
               ) : null}
               <ul className="pt2-ben">
                 {WHY.map((w) => (

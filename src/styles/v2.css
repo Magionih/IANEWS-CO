@@ -410,9 +410,8 @@ body:has([aria-label="Preferências de privacidade e cookies"]) .rkx-cmpbar{bott
   .pt2-ads .pt2-proof{display:flex;margin-top:10px;gap:10px;font-size:12.5px;line-height:1.35}
   .pt2-ads .pt2-faces img{width:28px;height:28px;margin-left:-8px}
   .pt2-ads .pt2-form{padding:14px;gap:12px}
-  .pt2-ads .pt2-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .pt2-ads .pt2-steps button{flex-direction:row;gap:6px;padding:6px 8px;font-size:12px}
-  .pt2-ads .pt2-steps i{width:20px;height:20px;font-size:11px}
+  /* Os dois passos continuam, mas sem os marcadores: o navegador do Instagram tem tela mais baixa. */
+  .pt2-ads .pt2-steps{display:none}
   .pt2-ads .pt2-nav{padding-top:12px}
   .pt2-ads .pt2-nav .fine{display:none}
 }

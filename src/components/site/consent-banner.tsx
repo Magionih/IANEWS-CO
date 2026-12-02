@@ -99,7 +99,7 @@ export function ConsentBanner() {
           <button
             type="button"
             className="btn line s"
-            style={{ padding: "8px 10px", fontSize: 13 }}
+            style={{ padding: "6px 10px", fontSize: 13 }}
             onClick={() => writeConsent("essential")}
           >
             Só essenciais
@@ -107,7 +107,7 @@ export function ConsentBanner() {
           <button
             type="button"
             className="btn blue s"
-            style={{ padding: "8px 12px", fontSize: 13 }}
+            style={{ padding: "6px 12px", fontSize: 13 }}
             onClick={() => writeConsent("all")}
           >
             Aceitar
