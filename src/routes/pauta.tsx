@@ -21,6 +21,16 @@ import {
 import { jsonLd } from "@/lib/json-ld";
 import { markConverted } from "@/components/site/smart-popup";
 import { trackCta } from "@/lib/cta-tracking";
+import { pixel } from "@/lib/pixel";
+
+/* Quem chega por anúncio pago vê no celular o formulário logo abaixo do título: o público frio
+   decide em segundos e não rola até o formulário. */
+const PAID_MEDIUMS = ["paid", "cpc", "ads", "paid_social", "paidsocial"];
+function isPaidTraffic(s: { utm_source?: string; utm_medium?: string }) {
+  const source = (s.utm_source ?? "").toLowerCase();
+  const medium = (s.utm_medium ?? "").toLowerCase();
+  return PAID_MEDIUMS.includes(medium) || source === "meta";
+}
 
 /* Envie sua pauta: porta de entrada para empresas e fundadores que usam IA.
    Sem preço: o valor aparece só na conversa comercial. */
@@ -290,6 +300,8 @@ function PautaPage() {
             /* sem armazenamento: segue sem retomar */
           }
           trackCta({ event: "convert", placement: "pauta-form", variant: "passo-1" });
+          // Pixel só envia com o aceite de cookies; ensina a Meta quem de fato começa a pauta.
+          pixel("Lead", { content_name: "Pauta · passo 1", content_category: "pauta" });
         }
       } catch {
         /* falha de rede: o passo 2 grava a pauta completa do mesmo jeito */
@@ -355,6 +367,7 @@ function PautaPage() {
         }
         markConverted("pauta");
         trackCta({ event: "convert", placement: "pauta-form", variant: "enviada" });
+        pixel("SubmitApplication", { content_name: "Pauta enviada", content_category: "pauta" });
         return;
       }
       if (json.errors) setErrors(json.errors);
@@ -403,11 +416,12 @@ function PautaPage() {
 
   const descLen = form.descricao.trim().length;
   const faces = examples.slice(0, 5);
+  const fromAds = isPaidTraffic(search);
 
   return (
     <>
       <SiteHeader />
-      <main id="main" className="page pt pt2">
+      <main id="main" className={"page pt pt2" + (fromAds ? " pt2-ads" : "")}>
         <section className="pt2-hero">
           <div className="wrap pt2-grid">
             <div className="pt2-copy">
@@ -417,6 +431,12 @@ function PautaPage() {
                 A IA News conta quem está construindo com inteligência artificial no Brasil. Conte a
                 sua história: a redação lê todas as pautas e responde em até 2 dias úteis.
               </p>
+              {fromAds ? (
+                <p className="pt2-ads-line">
+                  Matéria no portal, no Google, nas redes e na newsletter das 7h. A redação responde
+                  em até 2 dias úteis.
+                </p>
+              ) : null}
               <ul className="pt2-ben">
                 {WHY.map((w) => (
                   <li key={w.title}>

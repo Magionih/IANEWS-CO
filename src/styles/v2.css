@@ -398,6 +398,25 @@ body:has([aria-label="Preferências de privacidade e cookies"]) .rkx-cmpbar{bott
 .pt2-ex-it:hover b{text-decoration:underline}
 .pt2-again{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;margin-top:24px;padding:16px 20px;border-radius:12px;background:var(--p-blue-soft);border:1px solid var(--p-blue-rule)}
 .pt2-again p{font-size:15px;color:var(--p-ink-2)} .pt2-again b{color:var(--p-ink)}
+/* Tráfego pago no celular: título, uma linha de valor, prova social e o formulário na primeira tela. */
+.pt2-ads-line{display:none}
+@media (max-width:640px){
+  .pt2-ads .pt2-hero{padding:14px 0 20px}
+  .pt2-ads .pt2-grid{gap:14px}
+  .pt2-ads .pt2-copy .kick{font-size:11.5px}
+  .pt2-ads .pt2-copy h1{font-size:27px;line-height:1.08;margin-top:6px}
+  .pt2-ads .pt2-copy .sub,.pt2-ads .pt2-ben{display:none}
+  .pt2-ads .pt2-ads-line{display:block;margin:8px 0 0;font-size:14px;line-height:1.4;color:#C6D1E6}
+  .pt2-ads .pt2-proof{display:flex;margin-top:10px;gap:10px;font-size:12.5px;line-height:1.35}
+  .pt2-ads .pt2-faces img{width:28px;height:28px;margin-left:-8px}
+  .pt2-ads .pt2-form{padding:14px;gap:12px}
+  .pt2-ads .pt2-steps button{flex-direction:row;gap:6px;padding:6px 8px;font-size:12px}
+  .pt2-ads .pt2-steps i{width:20px;height:20px;font-size:11px}
+  .pt2-ads .pt2-nav{padding-top:12px}
+}
+@media (min-width:370px) and (max-width:640px){
+  .pt2-ads .biz-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
 @media (max-width:1100px){ .pt2-ex{grid-template-columns:repeat(4,minmax(0,1fr))} }
 @media (max-width:940px){
   .pt2-hero{padding:26px 0 30px}

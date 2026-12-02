@@ -62,8 +62,8 @@ export function ConsentBanner() {
         color: "var(--p-ink)",
         borderTop: "1px solid var(--p-rule)",
         boxShadow: "0 -10px 30px rgba(11,14,19,.08)",
-        // Compacto: no celular ocupa duas linhas e não cobre o formulário nem o botão de compra.
-        paddingBlock: "8px calc(8px + env(safe-area-inset-bottom, 0px))",
+        // Compacto: no celular fica numa faixa baixa e não cobre o formulário nem o botão de compra.
+        paddingBlock: "6px calc(6px + env(safe-area-inset-bottom, 0px))",
       }}
     >
       <div
@@ -73,17 +73,17 @@ export function ConsentBanner() {
           flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: "8px 20px",
+          gap: "6px 12px",
         }}
       >
         <p
           className="fine"
           style={{
-            flex: "1 1 260px",
+            flex: "1 1 150px",
             margin: 0,
             color: "var(--p-ink-2)",
-            fontSize: 13,
-            lineHeight: 1.4,
+            fontSize: 12.5,
+            lineHeight: 1.35,
           }}
         >
           Cookies de medição só com o seu aceite.{" "}
@@ -91,14 +91,15 @@ export function ConsentBanner() {
             Saiba mais
           </Link>
         </p>
+        {/* Uma linha só no celular (texto ao lado dos botões): a barra não cobre formulário nem botão. */}
         <div
           className="cb-acts"
-          style={{ display: "flex", gap: 8, flex: "1 0 auto", justifyContent: "flex-end" }}
+          style={{ display: "flex", gap: 6, flex: "0 0 auto", justifyContent: "flex-end" }}
         >
           <button
             type="button"
             className="btn line s"
-            style={{ flex: 1 }}
+            style={{ padding: "8px 10px", fontSize: 13 }}
             onClick={() => writeConsent("essential")}
           >
             Só essenciais
@@ -106,7 +107,7 @@ export function ConsentBanner() {
           <button
             type="button"
             className="btn blue s"
-            style={{ flex: 1 }}
+            style={{ padding: "8px 12px", fontSize: 13 }}
             onClick={() => writeConsent("all")}
           >
             Aceitar
