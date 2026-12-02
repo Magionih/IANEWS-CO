@@ -95,6 +95,8 @@ export const Route = createFileRoute("/materia/$slug")({
     }
     return { article, mostRead };
   },
+  // Matéria pública igual para todos: a CDN guarda por 1 minuto e serve a cópia enquanto atualiza.
+  headers: () => ({ "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600" }),
   head: ({ loaderData }) => {
     if (!loaderData) {
       return {
@@ -396,19 +398,6 @@ function ArticlePage() {
               <h1>{article.title}</h1>
               {article.dek ? <p className="dek">{article.dek}</p> : null}
 
-              <div className="byline">
-                <span>
-                  Por <b>{article.author ?? "Redação IA News"}</b> · Edição{" "}
-                  <Link to="/autor/henrique-magioni">{EDITOR.name}</Link>
-                </span>
-                <time dateTime={article.published_at}>{shortDate(article.published_at)}</time>
-                <span>{minutes} min de leitura</span>
-                {sources.length ? (
-                  <span>{sources.length === 1 ? "1 fonte" : `${sources.length} fontes`}</span>
-                ) : null}
-                <span>Análise própria IA News</span>
-              </div>
-
               <ReadStreak articleSlug={article.slug} />
 
               <figure className="cover">
@@ -435,6 +424,19 @@ function ArticlePage() {
                   </figcaption>
                 ) : null}
               </figure>
+
+              <div className="byline">
+                <span>
+                  Por <b>{article.author ?? "Redação IA News"}</b> · Edição{" "}
+                  <Link to="/autor/henrique-magioni">{EDITOR.name}</Link>
+                </span>
+                <time dateTime={article.published_at}>{shortDate(article.published_at)}</time>
+                <span>{minutes} min de leitura</span>
+                {sources.length ? (
+                  <span>{sources.length === 1 ? "1 fonte" : `${sources.length} fontes`}</span>
+                ) : null}
+                <span>Análise própria IA News</span>
+              </div>
 
               <ReadingProgress />
               <ReadNextNudge

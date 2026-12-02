@@ -33,7 +33,7 @@ async function decode(file: File): Promise<{ source: CanvasImageSource; width: n
   return { source: img, width: img.naturalWidth, height: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
 }
 
-async function toJpeg(file: File): Promise<Blob> {
+export async function toJpeg(file: File): Promise<Blob> {
   const { source, width, height, done } = await decode(file);
   try {
     const scale = Math.min(1, MAX_WIDTH / width); // nunca amplia
@@ -56,7 +56,7 @@ async function toJpeg(file: File): Promise<Blob> {
   }
 }
 
-function stamp(d = new Date()) {
+export function stamp(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }

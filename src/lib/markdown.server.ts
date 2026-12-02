@@ -22,9 +22,64 @@ function textOf(n: HNode): string {
   return (n.children ?? []).map(textOf).join("");
 }
 
+const isImg = (n: HNode) => n.type === "element" && n.tagName === "img";
+const isBlank = (n: HNode) => n.type === "text" && !(n.value ?? "").trim();
+
+/** Fotos no meio do texto: um parágrafo só com imagem vira <figure> com legenda
+ *  (o título da imagem, ou o texto alternativo). Duas ou três imagens no mesmo parágrafo
+ *  viram uma galeria lado a lado. Só aceita endereços https. */
+function figures(tree: HNode) {
+  const walk = (n: HNode) => {
+    const kids = n.children ?? [];
+    for (let i = 0; i < kids.length; i++) {
+      const p = kids[i]!;
+      if (p.type !== "element" || p.tagName !== "p") continue;
+      const content = (p.children ?? []).filter((c) => !isBlank(c));
+      if (!content.length || content.length > 3 || !content.every(isImg)) continue;
+      const imgs = content.filter((c) => /^https:\/\//i.test(String(c.properties?.src ?? "")));
+      if (!imgs.length) continue;
+      const legenda = String(imgs[0]!.properties?.title ?? imgs[0]!.properties?.alt ?? "").trim();
+      for (const im of imgs) {
+        const alt = String(im.properties?.alt ?? "");
+        im.properties = { src: im.properties?.src, alt, loading: "lazy", decoding: "async" };
+      }
+      kids[i] = {
+        type: "element",
+        tagName: "figure",
+        properties: { className: imgs.length > 1 ? ["art-fig", "art-gal"] : ["art-fig"] },
+        children: [
+          ...(imgs.length > 1
+            ? [
+                {
+                  type: "element",
+                  tagName: "div",
+                  properties: { className: ["art-gal-in"] },
+                  children: imgs,
+                },
+              ]
+            : imgs),
+          ...(legenda
+            ? [
+                {
+                  type: "element",
+                  tagName: "figcaption",
+                  properties: {},
+                  children: [{ type: "text", value: legenda }],
+                },
+              ]
+            : []),
+        ],
+      };
+    }
+    kids.forEach(walk);
+  };
+  walk(tree);
+}
+
 /** Intertítulos h2 com id estável; links externos abrem em nova aba sem vazar a origem. */
 function decorate() {
   return (tree: HNode) => {
+    figures(tree);
     const walk = (n: HNode) => {
       if (n.type === "element" && n.tagName === "h2") {
         n.properties = { ...(n.properties ?? {}), id: anchorOf(textOf(n)) };

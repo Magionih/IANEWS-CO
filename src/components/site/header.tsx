@@ -1,12 +1,28 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
-import logoWhite from "@/assets/ianews-logo-white.png";
+import logoDark from "@/assets/ianews-logo.png";
 import { useAuth } from "@/hooks/use-auth";
 import { useAdminAccess } from "@/hooks/use-admin";
 import { loadSupabase } from "@/integrations/supabase/lazy";
 import { CATEGORY_SEO_LIST } from "@/lib/categories";
 import { HUB_LIST } from "@/lib/hubs";
+
+/** Faixa de editorias do topo: as que mais publicam primeiro. */
+const STRIP_ORDER = [
+  "brasil",
+  "startup",
+  "bigtech",
+  "mercado",
+  "ferramentas",
+  "generativa",
+  "global",
+  "pesquisa",
+  "regulacao",
+];
+const STRIP_CATS = [...CATEGORY_SEO_LIST].sort(
+  (a, b) => ((STRIP_ORDER.indexOf(a.key) + 99) % 99) - ((STRIP_ORDER.indexOf(b.key) + 99) % 99),
+);
 import { openSubscribeDialog } from "@/components/site/subscribe-dialog";
 
 /* Cabeçalho no design do IANews Portal: uma linha só, escuro, com Notícias em menu suspenso. */
@@ -145,7 +161,7 @@ export function SiteHeader() {
       <header className="top" id="top">
         <div className="wrap top-in">
           <Link className="logo" to="/" aria-label="IANews, página inicial">
-            <img src={logoWhite} alt="IANews" width={795} height={160} />
+            <img src={logoDark} alt="IANews" width={795} height={160} />
           </Link>
           <nav className="nav" aria-label="Seções">
             <div className={"nav-dd" + (ddOff ? " off" : "")}>
@@ -242,6 +258,27 @@ export function SiteHeader() {
             </button>
           </div>
         </div>
+        <nav className="cat-strip" aria-label="Editorias">
+          <div className="wrap cat-strip-in">
+            <Link to="/noticias" search={{}} aria-current={cur("/noticias")}>
+              Últimas
+            </Link>
+            {STRIP_CATS.map((c) => (
+              <Link
+                key={c.slug}
+                to="/categoria/$cat"
+                params={{ cat: c.slug }}
+                aria-current={path === `/categoria/${c.slug}` ? "page" : undefined}
+              >
+                {c.label}
+              </Link>
+            ))}
+            <Link to="/ranking" aria-current={cur("/ranking")}>
+              Ranking IA
+            </Link>
+            <Link to="/lista100">Lista IA News 100</Link>
+          </div>
+        </nav>
         {menu && (
           <div className="menu" id="menu">
             <div className="wrap">

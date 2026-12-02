@@ -67,8 +67,8 @@ function Img({
 }
 
 /* ---------- Destaques: carrossel das pessoas/empresas em evidência + Em alta ---------- */
-/** O carrossel de destaques troca sozinho, sempre, a cada 3 segundos. */
-const ROTATE_MS = 3000;
+/** O carrossel de destaques troca sozinho, sem botões: 5 segundos por matéria. */
+const ROTATE_MS = 5000;
 
 export function HomeDestaques({ items, emAlta }: { items: DestaqueRow[]; emAlta: DestaqueRow[] }) {
   const track = useRef<HTMLDivElement>(null);
@@ -102,7 +102,7 @@ export function HomeDestaques({ items, emAlta }: { items: DestaqueRow[]; emAlta:
     };
   }, []);
 
-  // Passa sozinho o tempo inteiro: cada destaque fica 3 segundos (no celular, também dá para arrastar).
+  // Passa sozinho o tempo inteiro: cada destaque fica 5 segundos (no celular, também dá para arrastar).
   useEffect(() => {
     if (n < 2) return;
     const id = setTimeout(() => {
@@ -121,13 +121,7 @@ export function HomeDestaques({ items, emAlta }: { items: DestaqueRow[]; emAlta:
         {n > 0 ? (
           <div className="v2-dq" aria-roledescription="carrossel">
             <div className="v2-head">
-              <h2 id="v2-top-h">
-                <span className="v2-live" aria-hidden="true" />
-                Em destaque
-              </h2>
-              <span className="v2-count num" aria-hidden="true">
-                {String(idx + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
-              </span>
+              <h2 id="v2-top-h">Em destaque</h2>
             </div>
             <div className="v2-dq-stage">
               <div className="v2-dq-track" ref={track}>

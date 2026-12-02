@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import logoWhite from "@/assets/ianews-logo-white.png";
+import logoDark from "@/assets/ianews-logo.png";
 import { openConsentSettings } from "@/components/site/consent-banner";
 import { PortalSubscribeForm, useSubscribed } from "@/components/site/portal-subscribe";
 import { HUB_LIST } from "@/lib/hubs";
@@ -14,7 +14,7 @@ export function SiteFooter() {
         <div className="foot-in">
           <div>
             <Link className="logo" to="/" aria-label="IANews">
-              <img src={logoWhite} alt="IANews" width={795} height={160} />
+              <img src={logoDark} alt="IANews" width={795} height={160} />
             </Link>
             <p>
               A corrida da IA, explicada para quem decide. Notícias, ranking de plataformas e as

@@ -59,6 +59,7 @@ import { MessagesPanel } from "@/components/admin/messages-panel";
 import { PautasPanel } from "@/components/admin/pautas-panel";
 import { SharePanel } from "@/components/admin/share-panel";
 import { CoverUpload } from "@/components/admin/cover-upload";
+import { BodyImageUpload } from "@/components/admin/body-image-upload";
 import type { CoverPosition } from "@/lib/cover-position";
 import { AnalyticsPanel } from "@/components/admin/analytics-panel";
 import { ConversionPanel } from "@/components/admin/conversion-panel";
@@ -1066,6 +1067,12 @@ function AdminPage() {
                 required={!form.id}
               />
             </Field>
+            <BodyImageUpload
+              slug={form.slug}
+              onInsert={(md) =>
+                setForm((f) => ({ ...f, body_markdown: `${(f.body_markdown ?? "").trimEnd()}\n\n${md}\n` }))
+              }
+            />
             <Field label="Por que isso importa" id="why">
               <Textarea
                 id="why"

@@ -229,6 +229,46 @@ export const listArticlesForHub = createServerFn({ method: "GET" })
 const HOME_COLS =
   "id, slug, title, dek, why_it_matters, category, cover_image_url, cover_position, source_name, source_url, author, read_minutes, published_at";
 
+/** Colunas que a home realmente mostra: sem textos longos, para o HTML sair leve. */
+const HOME_LIGHT =
+  "id, slug, title, dek, category, cover_image_url, cover_position, read_minutes, published_at, cover_w, cover_h";
+
+/** Editorias que aparecem na home em faixas horizontais. */
+export const HOME_RAIL_CATS = [
+  "brasil",
+  "startup",
+  "bigtech",
+  "mercado",
+  "generativa",
+  "global",
+] as const;
+
+/** Faixas por editoria da home numa consulta só: as 40 mais recentes de cada uma (a home escolhe 10). */
+export const listHomeRails = createServerFn({ method: "GET" }).handler(
+  async (): Promise<Record<string, ArticleRow[]>> => {
+    const supabase = await serverClient();
+    const out: Record<string, ArticleRow[]> = {};
+    for (const c of HOME_RAIL_CATS) out[c] = [];
+    const { data, error } = await supabase
+      .from("articles")
+      .select(
+        "id, slug, title, category, cover_image_url, cover_position, read_minutes, published_at, cover_w, cover_h",
+      )
+      .in("category", HOME_RAIL_CATS as unknown as string[])
+      .order("published_at", { ascending: false })
+      .limit(400);
+    if (error) {
+      console.error("[articles] rails error", error);
+      return out;
+    }
+    for (const row of (data ?? []) as ArticleRow[]) {
+      const list = out[row.category];
+      if (list && list.length < 40) list.push(row);
+    }
+    return out;
+  },
+);
+
 export type DestaqueRow = ArticleRow & {
   leitores_7d?: number;
   fixado?: boolean;
@@ -272,7 +312,7 @@ export const listHomeArticles = createServerFn({ method: "GET" }).handler(
     const supabase = await serverClient();
     const { data, error } = await supabase
       .from("articles")
-      .select(`${HOME_COLS}, cover_w, cover_h`)
+      .select(HOME_LIGHT)
       .order("published_at", { ascending: false })
       .limit(60);
     if (error) {

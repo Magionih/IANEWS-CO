@@ -325,6 +325,28 @@ export function HomeMaisNoticias({ items }: { items: ArticleRow[] }) {
 
 /* ---------- IA no Brasil (carrossel com setas) ---------- */
 export function HomeBrasil({ items, isBrasil }: { items: ArticleRow[]; isBrasil: boolean }) {
+  return (
+    <HomeRail
+      title="IA no Brasil"
+      cat={isBrasil ? "brasil" : null}
+      more="Mais de Brasil"
+      items={items}
+    />
+  );
+}
+
+/** Faixa horizontal de uma editoria: arrasta no celular, setas no computador. */
+export function HomeRail({
+  title,
+  cat,
+  more,
+  items,
+}: {
+  title: string;
+  cat: string | null;
+  more: string;
+  items: ArticleRow[];
+}) {
   const track = useRef<HTMLDivElement>(null);
   const [nav, setNav] = useState({ prev: true, next: false, hidden: true });
 
@@ -355,11 +377,11 @@ export function HomeBrasil({ items, isBrasil }: { items: ArticleRow[]; isBrasil:
   return (
     <section className="sec">
       <div className="sec-head">
-        <h2>IA no Brasil</h2>
+        <h2>{title}</h2>
         <div className="car-nav">
-          {isBrasil ? (
-            <Link className="more" to="/categoria/$cat" params={{ cat: "brasil" }}>
-              Mais de Brasil →
+          {cat ? (
+            <Link className="more" to="/categoria/$cat" params={{ cat }}>
+              {more} →
             </Link>
           ) : (
             <Link className="more" to="/noticias" search={{}}>
@@ -392,7 +414,7 @@ export function HomeBrasil({ items, isBrasil }: { items: ArticleRow[]; isBrasil:
         ref={track}
         className="car"
         tabIndex={0}
-        aria-label="Notícias de IA no Brasil, role para o lado"
+        aria-label={`${title}, role para o lado`}
         onScroll={paint}
       >
         {items.map((a) => (

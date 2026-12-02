@@ -106,6 +106,10 @@ export const Route = createFileRoute("/categoria/$cat")({
       <SiteFooter />
     </>
   ),
+  // Página pública igual para todos: a CDN guarda por 1 minuto e serve a cópia enquanto atualiza.
+  headers: () => ({
+    "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600",
+  }),
   component: CategoriaPage,
 });
 

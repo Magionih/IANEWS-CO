@@ -5,8 +5,8 @@ import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import {
   HomeBizBand,
-  HomeBrasil,
   HomeHero,
+  HomeRail,
   HomeMaisNoticias,
   HomeNews,
   HomeNewsletter,
@@ -20,10 +20,10 @@ import {
 } from "@/components/portal/home-v2";
 import {
   capaBoa,
-  listArticlesFiltered,
   listEmAlta,
   listHomeArticles,
   listHomeDestaques,
+  listHomeRails,
   type ArticleRow,
   type DestaqueRow,
 } from "@/lib/articles.functions";
@@ -49,10 +49,10 @@ export const Route = createFileRoute("/")({
         destaques: [] as DestaqueRow[],
         emAlta: [] as DestaqueRow[],
         tools: [] as AiTool[],
-        brasil: [] as ArticleRow[],
+        rails: {} as Record<string, ArticleRow[]>,
       };
     }
-    const [articles, destaques, emAlta, tools, brasil] = await Promise.all([
+    const [articles, destaques, emAlta, tools, rails] = await Promise.all([
       listHomeArticles().catch((err) => {
         console.error("[home] loader failed", err);
         return [] as ArticleRow[];
@@ -60,9 +60,43 @@ export const Route = createFileRoute("/")({
       listHomeDestaques().catch(() => [] as DestaqueRow[]),
       listEmAlta().catch(() => [] as DestaqueRow[]),
       listAiTools().catch(() => [] as AiTool[]),
-      listArticlesFiltered({ data: { category: "brasil" } }).catch(() => [] as ArticleRow[]),
+      listHomeRails().catch(() => ({}) as Record<string, ArticleRow[]>),
     ]);
-    return { fgia: false, articles, destaques, emAlta, tools, brasil };
+    // Só o que a home mostra vai para a página: o HTML sai bem mais leve.
+    const slimTool = (t: AiTool) =>
+      ({
+        id: t.id,
+        slug: t.slug,
+        name: t.name,
+        maker: t.maker,
+        category: t.category,
+        website: t.website,
+        icon: t.icon,
+        brand: t.brand,
+        weekly_score: t.weekly_score,
+      }) as AiTool;
+    const slimRow = <T extends ArticleRow>(a: T): T => {
+      const { why_it_matters: _w, source_url: _u, source_name: _n, author: _a, ...rest } = a;
+      return rest as T;
+    };
+    // Faixas por editoria: tira o que já aparece no alto da home e manda só 10 por editoria.
+    const noTopo = new Set<string>([
+      ...destaques.map((a) => a.id),
+      ...emAlta.slice(0, 5).map((a) => a.id),
+      ...articles.slice(0, 45).map((a) => a.id),
+    ]);
+    const faixasProntas: Record<string, ArticleRow[]> = {};
+    for (const [cat, list] of Object.entries(rails)) {
+      faixasProntas[cat] = list.filter((a) => !noTopo.has(a.id) && capaBoa(a)).slice(0, 10);
+    }
+    return {
+      fgia: false,
+      articles,
+      destaques: destaques.map(slimRow),
+      emAlta: emAlta.map(slimRow),
+      tools: tools.map(slimTool),
+      rails: faixasProntas,
+    };
   },
   head: ({ loaderData }) => {
     if (loaderData?.fgia) return fgiaHead("https://fgiaeducacao.com.br/");
@@ -117,8 +151,21 @@ export const Route = createFileRoute("/")({
     };
   },
 
+  // Página pública igual para todos: a CDN guarda por 1 minuto e serve a cópia enquanto atualiza.
+  headers: () => ({
+    "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600",
+  }),
   component: HomePage,
 });
+
+const RAILS: { cat: string; title: string; more: string }[] = [
+  { cat: "brasil", title: "IA no Brasil", more: "Mais de Brasil" },
+  { cat: "startup", title: "Startups", more: "Mais de Startups" },
+  { cat: "bigtech", title: "Big Tech", more: "Mais de Big Tech" },
+  { cat: "mercado", title: "Mercado", more: "Mais de Mercado" },
+  { cat: "generativa", title: "IA Generativa", more: "Mais de IA Generativa" },
+  { cat: "global", title: "Global", more: "Mais de Global" },
+];
 
 const WEEK_MS = 7 * 24 * 3_600_000;
 
@@ -128,7 +175,7 @@ function HomePage() {
 }
 
 function PortalHome() {
-  const { articles, destaques, emAlta, tools, brasil } = Route.useLoaderData();
+  const { articles, destaques, emAlta, tools, rails } = Route.useLoaderData();
   const used = new Set<string>(destaques.map((a) => a.id));
   const take = (list: ArticleRow[], n: number, filter?: (a: ArticleRow) => boolean) => {
     const out: ArticleRow[] = [];
@@ -151,10 +198,14 @@ function PortalHome() {
   const featured = take(articles, 5, capaBoa);
   const news = take(articles, 9, capaBoa);
 
-  const brasilItems = take(brasil, 10, capaBoa);
-  const isBrasil = brasilItems.length > 0;
-  const brItems = isBrasil ? brasilItems : take(articles, 10, capaBoa);
   const mais = take(articles, 8, capaBoa);
+  // Faixas por editoria: sem repetir o que já apareceu acima; precisa de 4 para valer a faixa.
+  const faixas = RAILS.map((r) => ({ ...r, items: take(rails[r.cat] ?? [], 10, capaBoa) })).filter(
+    (r) => r.items.length >= 4,
+  );
+  const rail = (r: (typeof faixas)[number]) => (
+    <HomeRail key={r.cat} title={r.title} cat={r.cat} more={r.more} items={r.items} />
+  );
 
   const now = Date.now();
   const thisWeek = articles.filter((a) => now - new Date(a.published_at).getTime() <= WEEK_MS);
@@ -173,8 +224,9 @@ function PortalHome() {
           <HomeCta kind="pauta" />
           <HomeNews items={news} />
           <HomeRankingV2 tools={tools} />
-          <HomeBrasil items={brItems} isBrasil={isBrasil} />
+          {faixas.slice(0, 2).map(rail)}
           <HomeCta kind="protagonistas" />
+          {faixas.slice(2).map(rail)}
           <HomeMaisNoticias items={mais} />
           <HomeCta kind="anuncie" />
           <HomeBizBand />
