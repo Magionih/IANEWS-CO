@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { assinaturaYcloudValida, numeroOficial, textoDaMensagem } from "@/lib/whatsapp/ycloud.server";
+import { assinaturaYcloudValida, baixarMidia, numeroOficial, textoDaMensagem, TIPOS_MIDIA } from "@/lib/whatsapp/ycloud.server";
 
 /* Webhook do WhatsApp oficial (YCloud, coexistência). Confere a assinatura YCloud-Signature com o
    segredo criado pela rota whatsapp-setup e registra no CRM, em tempo real:
@@ -15,6 +15,26 @@ async function segredo(db: any): Promise<string | null> {
   const { data } = await db.from("integracoes_segredos").select("valor").eq("nome", "ycloud_webhook").maybeSingle();
   segredoCache = { valor: (data?.valor as string) ?? null, em: Date.now() };
   return segredoCache.valor;
+}
+
+/** Guarda no CRM (bucket privado whatsapp-midia) a foto, o PDF ou o áudio que o lead mandou.
+    Devolve o caminho para a atividade; se falhar, a mensagem entra só com o rótulo. */
+async function guardarMidia(db: any, m: Record<string, any>): Promise<string | null> {
+  const tipo = String(m?.type ?? "");
+  const midia = (TIPOS_MIDIA as readonly string[]).includes(tipo) ? m[tipo] : null;
+  if (!midia?.link) return null;
+  try {
+    const { bytes, tipo: mime } = await baixarMidia(String(midia.link));
+    const ext = (String(midia.filename ?? "").match(/\.([a-z0-9]{1,5})$/i)?.[1] ?? String(midia.mime_type ?? mime).split("/")[1]?.split(";")[0] ?? "bin").toLowerCase();
+    const id = String(m.wamid ?? m.id ?? Date.now()).replace(/[^A-Za-z0-9]/g, "").slice(-40);
+    const caminho = `${String(m.from ?? "sem-numero").replace(/\D/g, "")}/${new Date().toISOString().slice(0, 10)}-${id}.${ext}`;
+    const { error } = await db.storage.from("whatsapp-midia").upload(caminho, bytes, { contentType: String(midia.mime_type ?? mime), upsert: true });
+    if (error) throw new Error(error.message);
+    return caminho;
+  } catch (err) {
+    console.error("[whatsapp-ycloud] mídia não guardada", err instanceof Error ? err.message : err);
+    return null;
+  }
 }
 
 function horaBrasilia() {
@@ -46,10 +66,11 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-ycloud")({
           if (ev.type === "whatsapp.inbound_message.received") {
             const m = ev.whatsappInboundMessage ?? {};
             if (nosso && m.to && String(m.to).replace(/\D/g, "") !== nosso) return Response.json({ ok: true, ignorado: "outro número" });
+            const arquivo = await guardarMidia(db, m);
             const { data, error } = await db.rpc("auto_whatsapp_recebido", {
               p_telefone: String(m.from ?? ""),
               p_nome: m.customerProfile?.name ?? null,
-              p_texto: textoDaMensagem(m),
+              p_texto: textoDaMensagem(m) + (arquivo ? ` (arquivo: whatsapp-midia/${arquivo})` : ""),
               p_msg_id: String(m.wamid ?? m.id ?? ev.id),
             });
             if (error) throw new Error(error.message);

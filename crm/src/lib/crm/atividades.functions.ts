@@ -131,3 +131,17 @@ export const listModelos = createServerFn({ method: "GET" })
         .order("nome"),
     ) ?? []) as CrmModelo[];
   });
+
+/** Link temporário (1 hora) para um arquivo que o lead mandou pelo WhatsApp (bucket privado). */
+export const abrirArquivoWhatsapp = createServerFn({ method: "POST" })
+  .middleware([requireCrmAccess])
+  .inputValidator((input: { caminho: string }) => {
+    const c = String(input?.caminho ?? "").replace(/^whatsapp-midia\//, "");
+    if (!/^[0-9]{6,20}\/[A-Za-z0-9._-]{1,120}$/.test(c)) throw new Error("Arquivo inválido.");
+    return { caminho: c };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: s, error } = await context.db.storage.from("whatsapp-midia").createSignedUrl(data.caminho, 3600);
+    if (error || !s?.signedUrl) throw new Error(error?.message ?? "Arquivo não encontrado.");
+    return { url: s.signedUrl };
+  });

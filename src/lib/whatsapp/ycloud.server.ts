@@ -60,6 +60,32 @@ export async function enviarTexto(para: string, texto: string): Promise<{ id: st
   });
 }
 
+/** Envia um PDF (ou outro documento) por link público, sem legenda. */
+export async function enviarDocumento(para: string, link: string, nome: string): Promise<{ id: string; wamid?: string; status?: string }> {
+  const from = numeroOficial();
+  const to = e164(para);
+  if (!from) throw new Error("YCLOUD_WHATSAPP_NUMERO ausente.");
+  if (!to) throw new Error("Número do lead inválido.");
+  return ycloud("/whatsapp/messages/sendDirectly", {
+    method: "POST",
+    body: { from, to, type: "document", document: { link, filename: nome.slice(0, 120) } },
+  });
+}
+
+/** Baixa a mídia de uma mensagem recebida (vale 30 dias, com a chave da conta). */
+export async function baixarMidia(link: string): Promise<{ bytes: Buffer; tipo: string }> {
+  const key = ycloudKey();
+  if (!key) throw new Error("YCLOUD_API_KEY ausente.");
+  if (!/^https:\/\/api\.ycloud\.com\//.test(link)) throw new Error("Link de mídia fora da YCloud.");
+  const res = await fetch(link, { headers: { "X-API-Key": key }, signal: AbortSignal.timeout(30_000) });
+  if (!res.ok) throw new Error(`YCloud mídia ${res.status}`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length > 25 * 1024 * 1024) throw new Error("Arquivo maior que 25 MB.");
+  return { bytes, tipo: res.headers.get("content-type") ?? "application/octet-stream" };
+}
+
+export const TIPOS_MIDIA = ["image", "document", "audio", "voice", "video", "sticker"] as const;
+
 /* ---------- Assinatura do webhook (YCloud-Signature: t=TIMESTAMP,s=HEX) ---------- */
 
 export function assinaturaYcloudValida(corpo: string, cabecalho: string | null, segredo: string, agora = Date.now()): boolean {
