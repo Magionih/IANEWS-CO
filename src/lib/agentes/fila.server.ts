@@ -277,7 +277,7 @@ export async function agenteCopiloto(opts: { lote?: number } = {}) {
       [
         `Lead: ${nome || "(sem nome)"}${p.empresa ? `, ${p.empresa}` : ""}. Categoria: ${p.categoria ?? "não definida"}. Etapa oficial: ${p.etapa_oficial ?? "?"}. Canal: ${p.canal ?? "?"}.`,
         `Conversa (mais antiga primeiro):\n${hist}`,
-        `Última mensagem do lead:\n${p.ultima ?? ""}`,
+        `Última mensagem do lead:\n${(p.ultima ?? "").replace(/\s*\[(wa|agente):[^\]]*\]/g, "")}`,
         "Se for a primeira resposta do dia a este lead, abra com o cumprimento do horário, \"tudo bem?\" e o nome.",
       ].join("\n\n"),
       SCHEMA_COPILOTO,
@@ -308,7 +308,7 @@ export async function agenteCopiloto(opts: { lote?: number } = {}) {
       mensagens,
       arquivo: out?.arquivo ?? null,
       script: out?.intencao ? `intenção: ${out.intencao}` : null,
-      contexto: `Última mensagem: ${(p.ultima ?? "").slice(0, 280)}${out?.nova_etapa ? ` · nova etapa sugerida: ${out.nova_etapa}` : ""}`,
+      contexto: `Última mensagem: ${(p.ultima ?? "").replace(/\s*\[(wa|agente):[^\]]*\]/g, "").slice(0, 280)}${out?.nova_etapa ? ` · nova etapa sugerida: ${out.nova_etapa}` : ""}`,
       regras_verificadas: regras.conferidas,
       bloqueios: [
         ...(humano ? [`Equipe responde: ${out?.precisa_humano ?? "confiança baixa ou IA indisponível"}`] : []),

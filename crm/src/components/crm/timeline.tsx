@@ -20,6 +20,9 @@ import { Vazio } from "./ui";
 
 /* Linha do tempo: mensagens enviadas e recebidas, ligações, notas e mudanças de etapa. */
 
+/** Tira os marcadores internos ([wa:id], [agente:x]) que evitam mensagem repetida no banco. */
+const semMarcador = (t: string) => t.replace(/\s*\[(wa|agente):[^\]]*\]/g, "");
+
 const ICONE: Record<CrmAtividadeTipo, ComponentType<{ className?: string }>> = {
   mensagem_enviada: MessageCircle,
   mensagem_recebida: MessageSquare,
@@ -68,7 +71,7 @@ export function LinhaDoTempo({
               <span>· {a.autor_id ? membro(a.autor_id) : "automático"}</span>
             </div>
             {a.texto ? (
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm">{a.texto}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm">{semMarcador(a.texto)}</p>
             ) : null}
           </li>
         );
