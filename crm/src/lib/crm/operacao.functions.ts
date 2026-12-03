@@ -131,6 +131,7 @@ export type Producao = {
   pessoa: string | null;
   empresa: string | null;
   negocio_id: string | null;
+  previa_pdf: string | null;
 };
 
 export const listProducoes = createServerFn({ method: "GET" })
@@ -157,6 +158,29 @@ export const registrarLinkPost = createServerFn({ method: "POST" })
     return checar(
       await context.db.rpc("auto_producao_link", { p_producao: data.id, p_url: data.url }),
     );
+  });
+
+/** O cliente respondeu à prévia em PDF (OK ou ajuste): a equipe registra aqui. Aprovar segue para
+ *  agendamento (cortesia ou já pago) ou cobrança; ajuste volta para a IA refazer (até 3 versões). */
+export const decidirPrevia = createServerFn({ method: "POST" })
+  .middleware([requireCrmAccess])
+  .inputValidator((input: { id: string; aprovar: boolean; ajuste?: string }) => {
+    const aprovar = input?.aprovar === true;
+    const ajuste = texto(input?.ajuste, 2000);
+    if (!aprovar && (ajuste ?? "").trim().length < 5)
+      throw new Error("Escreva o ajuste que o cliente pediu.");
+    return { id: uuidObrigatorio(input?.id, "a produção"), aprovar, ajuste: aprovar ? null : ajuste };
+  })
+  .handler(async ({ data, context }) => {
+    const r = checar(
+      await context.db.rpc("crm_previa_decidir", {
+        p_producao: data.id,
+        p_aprovar: data.aprovar,
+        p_ajuste: data.ajuste,
+      }),
+    ) as { ok?: boolean; erro?: string } | null;
+    if (r && r.ok === false) throw new Error(r.erro ?? "Não foi possível registrar.");
+    return r;
   });
 
 export const briefingsAguardando = createServerFn({ method: "GET" })

@@ -99,6 +99,11 @@ export const Route = createFileRoute("/api/public/hooks/whatsapp-ycloud")({
           if (ev.type === "whatsapp.message.updated") {
             const m = ev.whatsappMessage ?? {};
             if (m.status === "failed") {
+              // A ação aprovada que gerou esta mensagem volta para Aprovações com o motivo
+              await db.rpc("crm_whatsapp_falhou", {
+                p_ids: [m.id, m.wamid].filter(Boolean).map(String),
+                p_motivo: String(m.errorMessage ?? m.errorCode ?? "falha").slice(0, 300),
+              });
               await db.rpc("crm_notificar", {
                 p_tipo: "whatsapp",
                 p_titulo: "WhatsApp: mensagem não entregue",

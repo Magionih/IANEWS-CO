@@ -247,6 +247,13 @@ function CartaoAcao({ acao, whatsappOficial }: { acao: AcaoProposta; whatsappOfi
             abrir e baixar o contrato
           </Link>
         </div>
+      ) : acao.arquivo?.startsWith("https://") ? (
+        <div className="text-sm">
+          Vai junto, depois do texto:{" "}
+          <a href={acao.arquivo} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">
+            {acao.tipo === "aviso_previa" ? "prévia em PDF (abrir e conferir)" : "abrir o arquivo"}
+          </a>
+        </div>
       ) : acao.arquivo ? (
         <div className="text-sm">
           Arquivo para enviar sem legenda: <span className="font-medium">{acao.arquivo}</span>

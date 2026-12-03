@@ -54,6 +54,13 @@ async function handle(request: Request) {
   if (a.arquivo) {
     const chave = String(a.arquivo).startsWith("contrato:") ? "contrato" : String(a.arquivo);
     if (chave === "contrato") return devolver("o PDF do contrato vai junto: envie pelo celular (imprima em Fechamento).");
+  }
+  if (a.arquivo && /^https:\/\//.test(String(a.arquivo))) {
+    // Arquivo já público (ex.: PDF da prévia): vai direto, com o nome do próprio arquivo
+    const url = String(a.arquivo);
+    doc = { url, nome: decodeURIComponent(url.split("/").pop() ?? "IA News.pdf").replace(/-/g, " ").replace(/^Previa /, "Prévia ") };
+  } else if (a.arquivo) {
+    const chave = String(a.arquivo).startsWith("contrato:") ? "contrato" : String(a.arquivo);
     const { data: cfg } = await db.from("auto_config").select("valor").eq("chave", "whatsapp_arquivos").maybeSingle();
     const item = (cfg?.valor as Record<string, { caminho?: string; nome?: string }> | null)?.[chave];
     if (!item?.caminho) return devolver(`o arquivo "${chave}" não está ligado ao WhatsApp oficial. Envie pelo celular.`);
@@ -62,15 +69,22 @@ async function handle(request: Request) {
     doc = { url: s.signedUrl, nome: item.nome ?? `IA News - ${chave}.pdf` };
   }
 
+  const ids: string[] = [];
   try {
     const { enviarDocumento, enviarTexto } = await import("@/lib/whatsapp/ycloud.server");
     for (const m of (a.mensagens as string[]).filter((x) => x.trim())) {
-      await enviarTexto(a.destino, m);
+      const r = await enviarTexto(a.destino, m);
+      ids.push(...[r.id, r.wamid].filter(Boolean).map(String));
     }
-    if (doc) await enviarDocumento(a.destino, doc.url, doc.nome);
+    if (doc) {
+      const r = await enviarDocumento(a.destino, doc.url, doc.nome);
+      ids.push(...[r.id, r.wamid].filter(Boolean).map(String));
+    }
   } catch (err) {
     return devolver(`a API recusou (${err instanceof Error ? err.message.slice(0, 160) : "erro"}).`);
   }
+  // Guarda os ids da YCloud: se a Meta recusar depois (status "failed"), a ação volta para a equipe
+  if (ids.length) await db.from("crm_acoes_propostas").update({ wa_ids: ids }).eq("id", id);
   const { error } = await db.rpc("crm_acao_enviada", { p_id: id, p_mensagens: null });
   if (error) console.error("[whatsapp-enviar] registro falhou", error.message);
   return Response.json({ ok: true, enviadas: (a.mensagens as string[]).length });

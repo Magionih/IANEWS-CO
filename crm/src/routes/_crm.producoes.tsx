@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, ExternalLink, Link2 } from "lucide-react";
+import { Check, Copy, ExternalLink, FileText, Link2, PencilLine } from "lucide-react";
 import { toast } from "sonner";
 
 import { NegocioPainel } from "@/components/crm/negocio";
@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import {
   briefingsAguardando,
   configInstagram,
+  decidirPrevia,
   listCarrosseis,
   listProducoes,
   registrarLinkPost,
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/_crm/producoes")({
 
 const STATUS: Record<string, { rotulo: string; cor: string }> = {
   rascunho: { rotulo: "A IA está escrevendo", cor: "bg-muted text-foreground" },
-  previa: { rotulo: "Prévia enviada ao lead", cor: "bg-primary/10 text-primary" },
+  previa: { rotulo: "Prévia (PDF) com o lead", cor: "bg-primary/10 text-primary" },
   ajuste: { rotulo: "Ajuste pedido (IA refaz)", cor: "bg-amber-100 text-amber-900" },
   aprovado: { rotulo: "Aprovado, aguardando pagamento", cor: "bg-amber-100 text-amber-900" },
   agendado: { rotulo: "Agendado", cor: "bg-emerald-100 text-emerald-900" },
@@ -54,6 +55,8 @@ function ProducoesPage() {
   const fetchProducoes = useServerFn(listProducoes);
   const fetchBriefings = useServerFn(briefingsAguardando);
   const registrar = useServerFn(registrarLinkPost);
+  const decidir = useServerFn(decidirPrevia);
+  const [ajustes, setAjustes] = useState<Record<string, string | undefined>>({});
   const { executar, ocupado } = useAcao();
   const [negocio, setNegocio] = useState<string | null>(null);
   const [links, setLinks] = useState<Record<string, string>>({});
@@ -179,15 +182,17 @@ function ProducoesPage() {
                     </div>
                   ) : null}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" asChild>
-                      <a
-                        href={`https://ianewsbr.com/previa/${p.token}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <ExternalLink className="h-4 w-4" /> Prévia
-                      </a>
-                    </Button>
+                    {p.previa_pdf ? (
+                      <Button size="sm" variant="outline" asChild>
+                        <a href={urlSegura(p.previa_pdf)} target="_blank" rel="noopener noreferrer">
+                          <FileText className="h-4 w-4" /> Prévia em PDF
+                        </a>
+                      </Button>
+                    ) : p.status === "previa" ? (
+                      <span className="self-center text-xs text-muted-foreground">
+                        Gerando o PDF da prévia...
+                      </span>
+                    ) : null}
                     {p.slug ? (
                       <Button size="sm" variant="outline" asChild>
                         <a
@@ -219,6 +224,71 @@ function ProducoesPage() {
                       </Button>
                     ) : null}
                   </div>
+                  {p.status === "previa" && p.briefing_status === "previa" && p.previa_pdf ? (
+                    <div className="mt-3 rounded-[var(--radius)] bg-muted/50 p-2">
+                      <p className="text-xs text-muted-foreground">
+                        O cliente respondeu à prévia? Registre aqui.
+                      </p>
+                      {ajustes[p.id] === undefined ? (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button
+                            size="sm"
+                            disabled={ocupado}
+                            onClick={() =>
+                              executar(
+                                () => decidir({ data: { id: p.id, aprovar: true } }),
+                                p.tipo === "cortesia"
+                                  ? "Aprovado: a matéria foi para a agenda."
+                                  : "Aprovado: a cobrança está em Aprovações (ou já agendou, se estava pago).",
+                              )
+                            }
+                          >
+                            <Check className="h-4 w-4" /> Cliente aprovou
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={ocupado || p.versao >= 3}
+                            title={p.versao >= 3 ? "Já são 3 versões: combine o ajuste com o cliente e edite a matéria." : undefined}
+                            onClick={() => setAjustes((a) => ({ ...a, [p.id]: "" }))}
+                          >
+                            <PencilLine className="h-4 w-4" /> Cliente pediu ajuste
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="mt-2 space-y-2">
+                          <textarea
+                            className="min-h-20 w-full rounded-[var(--radius)] border bg-background p-2 text-sm"
+                            placeholder="O que o cliente pediu para mudar (a IA refaz a prévia com isso)"
+                            value={ajustes[p.id] ?? ""}
+                            onChange={(e) => setAjustes((a) => ({ ...a, [p.id]: e.target.value }))}
+                          />
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              disabled={ocupado || (ajustes[p.id] ?? "").trim().length < 5}
+                              onClick={async () => {
+                                const r = await executar(
+                                  () => decidir({ data: { id: p.id, aprovar: false, ajuste: ajustes[p.id] } }),
+                                  "Ajuste registrado: a IA refaz e a nova prévia em PDF vai para Aprovações.",
+                                );
+                                if (r) setAjustes((a) => ({ ...a, [p.id]: undefined }));
+                              }}
+                            >
+                              Enviar ajuste para a redação
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setAjustes((a) => ({ ...a, [p.id]: undefined }))}
+                            >
+                              Cancelar
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
                   {["agendado", "publicado"].includes(p.status) && !p.social_url ? (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Input

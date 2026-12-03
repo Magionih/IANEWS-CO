@@ -303,6 +303,81 @@ export async function extrairMencoes(artigo: {
   };
 }
 
+/** Telas do carrossel no template oficial (capa + número e/ou frase). */
+export type CarrosselTelas = {
+  etiqueta: string;
+  assinatura: string;
+  capa_titulo: string;
+  capa_subtitulo: string;
+  numero: { titulo: string; valor: string; rotulo: string } | null;
+  frase: { frase: string; assinatura: string } | null;
+};
+
+const SCHEMA_CARROSSEL = {
+  type: "object",
+  additionalProperties: false,
+  required: ["etiqueta", "assinatura", "capa_titulo", "capa_subtitulo", "numero", "frase"],
+  properties: {
+    etiqueta: { type: "string" },
+    assinatura: { type: "string" },
+    capa_titulo: { type: "string" },
+    capa_subtitulo: { type: "string" },
+    numero: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["titulo", "valor", "rotulo"],
+      properties: { titulo: { type: "string" }, valor: { type: "string" }, rotulo: { type: "string" } },
+    },
+    frase: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["frase", "assinatura"],
+      properties: { frase: { type: "string" }, assinatura: { type: "string" } },
+    },
+  },
+};
+
+const REGRAS_CARROSSEL = [
+  "carrossel (template oficial da IA News, 4:5, 2 ou 3 telas):",
+  "- etiqueta: o setor em 'IA no/na ...', até 28 caracteres (ex.: 'IA no mercado imobiliário', 'IA no atacado', 'IA na saúde').",
+  "- assinatura: quem é, no formato 'Nome Sobrenome · Empresa' (duas pessoas: 'Ana Souza e Bia Lima · Empresa').",
+  "- capa_titulo: frase forte de 45 a 85 caracteres sobre o que a pessoa fez, sem repetir o título da matéria (ex.: 'Elas colocaram uma agência de marketing inteira no celular do corretor').",
+  "- capa_subtitulo: o fato que comprova, até 100 caracteres (ex.: 'A AlicIA ficou entre os três premiados do Hotmart Launchpad Challenge 2026').",
+  "- numero: o número mais forte da história, se houver: titulo de até 90 caracteres com o contexto (ex.: 'Arte, vídeo, anúncios, atendimento e CRM feitos por IA'), valor curtíssimo de até 7 caracteres (ex.: '15 mil', '-80%', 'R$ 25 mil', '38%'), rotulo de até 95 caracteres que completa o número (ex.: 'corretores entre alunos e usuários já passaram pelo curso e pelas soluções das fundadoras'). Sem número na fonte: null.",
+  "- frase: a frase da própria pessoa, entre 60 e 150 caracteres, sem aspas, com assinatura curta (ex.: 'As fundadoras da AlicIA', 'Marcelo Paiva, da Venda e Cia'). Sem frase na fonte: null.",
+].join("\n");
+
+function limparCarrossel(r: Partial<CarrosselTelas> | undefined): CarrosselTelas {
+  const limpa = (v: unknown, n: number) => (typeof v === "string" ? v.trim().replace(/^["“”]+|["“”]+$/g, "").slice(0, n) : "");
+  const numero =
+    r?.numero && limpa(r.numero.valor, 10) && limpa(r.numero.rotulo, 110)
+      ? { titulo: limpa(r.numero.titulo, 110), valor: limpa(r.numero.valor, 10), rotulo: limpa(r.numero.rotulo, 110) }
+      : null;
+  const frase =
+    r?.frase && limpa(r.frase.frase, 170)
+      ? { frase: limpa(r.frase.frase, 170), assinatura: limpa(r.frase.assinatura, 60) }
+      : null;
+  return {
+    etiqueta: limpa(r?.etiqueta, 30),
+    assinatura: limpa(r?.assinatura, 70),
+    capa_titulo: limpa(r?.capa_titulo, 100),
+    capa_subtitulo: limpa(r?.capa_subtitulo, 120),
+    numero,
+    frase,
+  };
+}
+
+const REGRAS_LEGENDA = [
+  "Legenda do Instagram, uma linha por bloco, sem asteriscos e sem markdown, exatamente nesta ordem:",
+  "1) gancho em 1 frase curta (vira a linha em negrito);",
+  "2) 1 ou 2 parágrafos curtos com a história (quem, o que fez com IA, o número principal);",
+  "3) a frase da pessoa entre aspas, se houver;",
+  "4) 'A história completa está em ianewsbr.com (link na bio).';",
+  "5) '💬 ' seguido de uma pergunta de engajamento;",
+  "6) os @ do perfil pessoal e da empresa, se houver;",
+  "7) 4 a 6 hashtags em pt-BR começando por #IANews e terminando em #BrasileirosNaIA.",
+].join("\n");
+
 export type Destaque = {
   titulo: string;
   dek: string;
@@ -313,11 +388,7 @@ export type Destaque = {
   seo_title: string;
   seo_description: string;
   legenda: string;
-  capa: { titulo: string; destaque: string; subtitulo: string };
-  texto: { eyebrow: string; titulo: string; paragrafos: string[] };
-  numeros: { valor: string; rotulo: string }[];
-  frase: { frase: string; quem: string; cargo: string } | null;
-  final: { titulo: string; texto: string };
+  carrossel: CarrosselTelas;
 };
 
 /** Escreve matéria, legenda e telas do destaque a partir do briefing preenchido pelo lead. */
@@ -343,11 +414,7 @@ export async function redigirDestaque(input: {
       "seo_title",
       "seo_description",
       "legenda",
-      "capa",
-      "texto",
-      "numeros",
-      "frase",
-      "final",
+      "carrossel",
     ],
     properties: {
       titulo: str,
@@ -362,39 +429,7 @@ export async function redigirDestaque(input: {
       seo_title: str,
       seo_description: str,
       legenda: str,
-      capa: {
-        type: "object",
-        additionalProperties: false,
-        required: ["titulo", "destaque", "subtitulo"],
-        properties: { titulo: str, destaque: str, subtitulo: str },
-      },
-      texto: {
-        type: "object",
-        additionalProperties: false,
-        required: ["eyebrow", "titulo", "paragrafos"],
-        properties: { eyebrow: str, titulo: str, paragrafos: { type: "array", items: str } },
-      },
-      numeros: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          required: ["valor", "rotulo"],
-          properties: { valor: str, rotulo: str },
-        },
-      },
-      frase: {
-        type: ["object", "null"],
-        additionalProperties: false,
-        required: ["frase", "quem", "cargo"],
-        properties: { frase: str, quem: str, cargo: str },
-      },
-      final: {
-        type: "object",
-        additionalProperties: false,
-        required: ["titulo", "texto"],
-        properties: { titulo: str, texto: str },
-      },
+      carrossel: SCHEMA_CARROSSEL,
     },
   };
   const d = input.dados;
@@ -417,9 +452,9 @@ export async function redigirDestaque(input: {
   const system = [
     "Você é a redação da IA News (mídia brasileira sobre IA e negócios: portal ianewsbr.com, Instagram @ianews.co). Escreve em português do Brasil, padrão jornalístico, sem adjetivos vazios, sem clichê de release.",
     "Fonte ÚNICA de fatos: o briefing abaixo, preenchido pela própria pessoa. Nunca invente número, cargo, cliente, data ou citação. Se faltar número, escreva sem número. Não prometa nada e não use 'revolucionário', 'disruptivo', 'inovador'.",
-    "Padrão da matéria: título estilo Forbes, sempre com o nome da pessoa e a empresa, até 110 caracteres (ex.: 'Ana Souza, da Exemplo: agente de IA no WhatsApp dobrou as vendas em 6 meses'). Linha fina de 1 a 2 frases. body_markdown com 300 a 550 palavras: parágrafos curtos, **negrito** em nomes, empresa e números-chave, intertítulos '## ' (Quem é, O que fez com IA, Resultados) e terminar com '## Por que importa' seguido de uma linha em itálico '*Fonte: briefing enviado por <nome> à IA News.*'. why_it_matters com 1 a 2 frases.",
-    "Legenda do Instagram: primeira linha é o gancho em negrito (use *asteriscos*), 2 parágrafos curtos, uma frase em aspas da pessoa se houver, pergunta de engajamento, 'Matéria completa em ianewsbr.com (link na bio)' e 5 a 7 hashtags em pt-BR no fim.",
-    "Telas do carrossel (4:5): capa.titulo até 70 caracteres em frase forte com o nome da pessoa (capa.destaque = as 2 ou 3 palavras do título a realçar, normalmente o nome); capa.subtitulo = empresa + o que fez, até 110 caracteres. texto: eyebrow curto (ex.: 'O que mudou com IA'), titulo até 80 caracteres, 2 ou 3 parágrafos de até 160 caracteres cada. numeros: 0 a 3 itens só com números que estão no briefing (valor curto como 'R$ 3 mi' ou '900%', rotulo até 60 caracteres); se não houver número, lista vazia. frase: a frase da pessoa sobre IA se houver (até 140 caracteres), senão null. final: titulo até 70 e texto até 150 caracteres chamando para a matéria.",
+    "Padrão da matéria: título estilo Forbes, sempre com o nome da pessoa e a empresa, até 110 caracteres (ex.: 'Ana Souza, da Exemplo: agente de IA no WhatsApp dobrou as vendas em 6 meses'). Linha fina de 1 a 2 frases. body_markdown com 300 a 550 palavras: parágrafos curtos, **negrito** em nomes, empresa e números-chave, intertítulos '## ' com frases que contam a história (ex.: 'De agência a startup de IA', 'Cinco soluções na palma da mão'), nunca rótulos genéricos como 'Quem é' ou 'Resultados'; listas com '- ' quando houver itens; terminar com '## Por que importa' seguido de uma linha em itálico '*Fonte: briefing enviado por <nome> à IA News.*'. why_it_matters com 1 a 2 frases.",
+    REGRAS_LEGENDA,
+    REGRAS_CARROSSEL,
     "tags: 4 a 7 termos minúsculos (pessoa, empresa, tema, 'brasileiros na ia'). seo_title até 65 caracteres, seo_description até 155.",
     input.tipo === "cortesia"
       ? "Este é um destaque de cortesia: tom editorial, sem linguagem de anúncio."
@@ -447,33 +482,8 @@ export async function redigirDestaque(input: {
       .slice(0, 7),
     seo_title: limpa(r.seo_title, 70),
     seo_description: limpa(r.seo_description, 160),
-    legenda: comChamada(limpa(r.legenda, 2160), "destaque", JSON.stringify(input.dados ?? {})),
-    capa: {
-      titulo: limpa(r.capa?.titulo, 90),
-      destaque: limpa(r.capa?.destaque, 40),
-      subtitulo: limpa(r.capa?.subtitulo, 130),
-    },
-    texto: {
-      eyebrow: limpa(r.texto?.eyebrow, 40),
-      titulo: limpa(r.texto?.titulo, 100),
-      paragrafos: (r.texto?.paragrafos ?? [])
-        .map((p) => limpa(p, 200))
-        .filter(Boolean)
-        .slice(0, 3),
-    },
-    numeros: (r.numeros ?? [])
-      .map((n) => ({ valor: limpa(n.valor, 14), rotulo: limpa(n.rotulo, 70) }))
-      .filter((n) => n.valor && n.rotulo)
-      .slice(0, 3),
-    frase:
-      r.frase && limpa(r.frase.frase, 160)
-        ? {
-            frase: limpa(r.frase.frase, 160),
-            quem: limpa(r.frase.quem, 60),
-            cargo: limpa(r.frase.cargo, 80),
-          }
-        : null,
-    final: { titulo: limpa(r.final?.titulo, 90), texto: limpa(r.final?.texto, 170) },
+    legenda: limpa(r.legenda, 2160),
+    carrossel: limparCarrossel(r.carrossel),
   };
 }
 
@@ -530,11 +540,7 @@ export async function responderComoAgente(
 }
 
 export type CarrosselNoticia = {
-  capa: { titulo: string; destaque: string; subtitulo: string };
-  texto: { eyebrow: string; titulo: string; paragrafos: string[] };
-  numeros: { valor: string; rotulo: string }[];
-  frase: { frase: string; quem: string; cargo: string } | null;
-  final: { titulo: string; texto: string };
+  carrossel: CarrosselTelas;
   legenda: string;
 };
 
@@ -550,41 +556,9 @@ export async function redigirCarrosselNoticia(artigo: {
   const schema = {
     type: "object",
     additionalProperties: false,
-    required: ["capa", "texto", "numeros", "frase", "final", "legenda"],
+    required: ["carrossel", "legenda"],
     properties: {
-      capa: {
-        type: "object",
-        additionalProperties: false,
-        required: ["titulo", "destaque", "subtitulo"],
-        properties: { titulo: str, destaque: str, subtitulo: str },
-      },
-      texto: {
-        type: "object",
-        additionalProperties: false,
-        required: ["eyebrow", "titulo", "paragrafos"],
-        properties: { eyebrow: str, titulo: str, paragrafos: { type: "array", items: str } },
-      },
-      numeros: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          required: ["valor", "rotulo"],
-          properties: { valor: str, rotulo: str },
-        },
-      },
-      frase: {
-        type: ["object", "null"],
-        additionalProperties: false,
-        required: ["frase", "quem", "cargo"],
-        properties: { frase: str, quem: str, cargo: str },
-      },
-      final: {
-        type: "object",
-        additionalProperties: false,
-        required: ["titulo", "texto"],
-        properties: { titulo: str, texto: str },
-      },
+      carrossel: SCHEMA_CARROSSEL,
       legenda: str,
     },
   };
@@ -596,14 +570,11 @@ export async function redigirCarrosselNoticia(artigo: {
     : "";
   const system = [
     "Você é a redação da IA News (Instagram @ianews.co). Transforme a matéria abaixo em um carrossel de 4:5 e na legenda. Fonte ÚNICA: o texto da matéria. Não acrescente fato, número ou citação que não esteja nela.",
-    "capa.titulo: até 70 caracteres, frase forte com o nome da pessoa ou empresa protagonista; capa.destaque: 2 ou 3 palavras do título a realçar (normalmente o nome); capa.subtitulo: até 110 caracteres com o fato principal.",
-    "texto: eyebrow curto (ex.: 'O que aconteceu'), titulo até 80 caracteres, 2 ou 3 parágrafos de até 160 caracteres cada, em ordem: fato, como, contexto Brasil.",
-    "numeros: 0 a 3 números que estão na matéria (valor curto como 'R$ 12 mi', '900%', '1,2 milhão'; rotulo até 60 caracteres). Sem número na matéria, lista vazia.",
-    "frase: uma citação direta que esteja na matéria (até 140 caracteres), com quem e cargo; senão null.",
-    "final: titulo até 70 e texto até 150 caracteres chamando para a matéria completa.",
-    "legenda: primeira linha é o gancho em negrito (*asteriscos*), 2 parágrafos curtos, pergunta de engajamento, 'Matéria completa em ianewsbr.com (link na bio)', crédito 'Fonte: " +
+    REGRAS_CARROSSEL,
+    "Em notícia, a assinatura é a pessoa ou empresa protagonista ('Nome · Empresa' ou só 'Empresa'); a frase só se houver citação direta na matéria.",
+    "legenda: gancho em 1 frase curta na 1ª linha, 2 parágrafos curtos, pergunta de engajamento começando com '💬 ', 'Matéria completa em ianewsbr.com (link na bio)', crédito 'Fonte: " +
       (fontes || "IA News") +
-      "' e 5 a 7 hashtags em pt-BR.",
+      "' e 5 a 7 hashtags em pt-BR. Sem asteriscos.",
   ].join("\n");
   const texto = [
     `Título: ${artigo.title}`,
@@ -617,32 +588,7 @@ export async function redigirCarrosselNoticia(artigo: {
   if (!r) return null;
   const limpa = (s: unknown, n: number) => (typeof s === "string" ? s.trim().slice(0, n) : "");
   return {
-    capa: {
-      titulo: limpa(r.capa?.titulo, 90),
-      destaque: limpa(r.capa?.destaque, 40),
-      subtitulo: limpa(r.capa?.subtitulo, 130),
-    },
-    texto: {
-      eyebrow: limpa(r.texto?.eyebrow, 40),
-      titulo: limpa(r.texto?.titulo, 100),
-      paragrafos: (r.texto?.paragrafos ?? [])
-        .map((p) => limpa(p, 200))
-        .filter(Boolean)
-        .slice(0, 3),
-    },
-    numeros: (r.numeros ?? [])
-      .map((n) => ({ valor: limpa(n.valor, 14), rotulo: limpa(n.rotulo, 70) }))
-      .filter((n) => n.valor && n.rotulo)
-      .slice(0, 3),
-    frase:
-      r.frase && limpa(r.frase.frase, 160)
-        ? {
-            frase: limpa(r.frase.frase, 160),
-            quem: limpa(r.frase.quem, 60),
-            cargo: limpa(r.frase.cargo, 80),
-          }
-        : null,
-    final: { titulo: limpa(r.final?.titulo, 90), texto: limpa(r.final?.texto, 170) },
+    carrossel: limparCarrossel(r.carrossel),
     legenda: comChamada(limpa(r.legenda, 2160), "noticia", `${artigo.title} ${artigo.dek ?? ""} ${(artigo.tags ?? []).join(" ")}`),
   };
 }
