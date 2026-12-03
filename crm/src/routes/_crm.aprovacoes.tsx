@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, Check, Copy, ExternalLink, Send, X } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,9 @@ import {
   marcarAcaoEnviada,
   painelAprovacoes,
   type AcaoProposta,
+  salvarOperacao,
+  type ModoOperacao,
+  type PainelAprovacoes,
 } from "@/lib/crm/aprovacoes.functions";
 import { fmtDataHora } from "@/lib/crm/utils";
 
@@ -29,6 +32,7 @@ const NOME_AGENTE: Record<string, string> = {
   copiloto: "Copiloto · resposta",
   followup: "Follow-up",
   posvenda: "Pós-venda",
+  producao: "Produção · prévia e data",
   publicacao: "Publicação",
   relacionamento: "Relacionamento",
 };
@@ -59,7 +63,7 @@ function AprovacoesPage() {
     (acc[a.agente] ??= []).push(a);
     return acc;
   }, {});
-  const ordem = ["fechamento", "copiloto", "prospeccao", "followup", "posvenda", "publicacao", "relacionamento"];
+  const ordem = ["fechamento", "copiloto", "producao", "prospeccao", "followup", "posvenda", "publicacao", "relacionamento"];
 
   return (
     <div className="space-y-6">
@@ -67,6 +71,8 @@ function AprovacoesPage() {
         titulo="Aprovações"
         descricao="O que os agentes prepararam para você revisar. Nada sai sozinho: copie, envie pelo canal e marque como enviada (o CRM registra no histórico), ou descarte dizendo o motivo, que vira aprendizado para o agente."
       />
+
+      <ChaveOperacao operacao={q.data!.operacao} />
 
       <PainelNumeros quantidade={4}>
         <Numero rotulo="Para revisar" valor={resumo.pendentes} destaque="azul" />
@@ -88,6 +94,75 @@ function AprovacoesPage() {
             </div>
           </Secao>
         ))}
+    </div>
+  );
+}
+
+const TEXTO_MODO: Record<ModoOperacao, { titulo: string; texto: string; classe: string }> = {
+  teste: {
+    titulo: "Modo teste",
+    texto: "Os agentes só trabalham para os contatos de teste. Nenhum lead recebe proposta nem mensagem até a ativação oficial.",
+    classe: "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100",
+  },
+  ativa: {
+    titulo: "Operação ativa",
+    texto: "Os agentes preparam respostas, follow-ups, prospecção e pós-venda para todos os leads. Nada sai sem aprovação.",
+    classe: "border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100",
+  },
+  desligada: {
+    titulo: "Operação desligada",
+    texto: "Nenhum agente roda e nada sai pela API do WhatsApp.",
+    classe: "border-border bg-muted text-foreground",
+  },
+};
+
+/** Chave geral da operação comercial. Só o administrador muda; ativar pede um segundo clique. */
+function ChaveOperacao({ operacao }: { operacao: PainelAprovacoes["operacao"] }) {
+  const salvar = useServerFn(salvarOperacao);
+  const qc = useQueryClient();
+  const [confirmar, setConfirmar] = useState<ModoOperacao | null>(null);
+  const m = useMutation({
+    mutationFn: (modo: ModoOperacao) => salvar({ data: { modo } }),
+    onSuccess: (_r, modo) => {
+      setConfirmar(null);
+      toast.success(modo === "ativa" ? "Operação comercial ativada." : modo === "teste" ? "Voltou para o modo teste." : "Operação desligada.");
+      qc.invalidateQueries({ queryKey: ["crm", "aprovacoes"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível mudar."),
+  });
+  const t = TEXTO_MODO[operacao.modo];
+  const opcoes = (["teste", "ativa", "desligada"] as ModoOperacao[]).filter((x) => x !== operacao.modo);
+  return (
+    <div className={`rounded-lg border p-4 ${t.classe}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-semibold">{t.titulo}</p>
+          <p className="mt-1 text-sm">
+            {t.texto}
+            {operacao.modo === "teste" ? ` Contatos de teste: ${operacao.contatosTeste}.` : ""}
+          </p>
+        </div>
+        {operacao.isAdmin ? (
+          <div className="flex flex-wrap gap-2">
+            {confirmar ? (
+              <>
+                <Button size="sm" disabled={m.isPending} onClick={() => m.mutate(confirmar)}>
+                  {confirmar === "ativa" ? "Confirmar ativação" : confirmar === "teste" ? "Confirmar modo teste" : "Confirmar desligar"}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setConfirmar(null)}>
+                  Cancelar
+                </Button>
+              </>
+            ) : (
+              opcoes.map((o) => (
+                <Button key={o} size="sm" variant={o === "ativa" ? "default" : "outline"} onClick={() => setConfirmar(o)}>
+                  {o === "ativa" ? "Ativar operação oficial" : o === "teste" ? "Voltar ao modo teste" : "Desligar agentes"}
+                </Button>
+              ))
+            )}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

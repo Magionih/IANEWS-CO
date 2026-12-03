@@ -34,6 +34,16 @@ async function handle(request: Request) {
   };
 
   if (!a.destino) return devolver("o lead não tem WhatsApp no CRM.");
+  // Antes da ativação oficial, a API só envia para os contatos de teste.
+  const { operacaoComercial } = await import("@/lib/agentes/fila.server");
+  const op = await operacaoComercial(db);
+  if (!op.permite(a.pessoa_id)) {
+    return devolver(
+      op.modo === "desligada"
+        ? "a operação comercial está desligada. Ative em Aprovações."
+        : "modo teste: a API só envia para os contatos de teste até a ativação oficial em Aprovações.",
+    );
+  }
   const { data: aberta } = await db.rpc("crm_whatsapp_janela_aberta", { p_pessoa: a.pessoa_id });
   if (!aberta) return devolver("fora da janela de 24 h da Meta. Envie pelo celular; o CRM registra sozinho.");
 
