@@ -260,7 +260,7 @@ export async function agenteCopiloto(opts: { lote?: number } = {}) {
   const { iaEstruturada } = await import("@/lib/automacao/ia.server");
   const { TOM_RENATA } = await import("./redator.server");
 
-  const resultado = { propostos: 0, humano: 0 };
+  const resultado: { propostos: number; humano: number; ia_falhou?: number } = { propostos: 0, humano: 0 };
   for (const p of (data ?? []) as Pendente[]) {
     const nome = primeiroNome(p.nome);
     const agora = new Date();
@@ -288,6 +288,11 @@ export async function agenteCopiloto(opts: { lote?: number } = {}) {
       return null;
     });
 
+    // IA fora do ar: não grava proposta vazia (ela travaria o lead); a próxima rodada tenta de novo.
+    if (!out) {
+      resultado.ia_falhou = (resultado.ia_falhou ?? 0) + 1;
+      continue;
+    }
     const mensagens = (out?.mensagens ?? []).map((m) => m.trim()).filter(Boolean);
     const regras = verificarMensagens(mensagens.length ? mensagens : ["[resposta da equipe]"], {
       categoria: p.categoria,
