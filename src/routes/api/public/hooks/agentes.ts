@@ -4,7 +4,7 @@ import { cronUnauthorized, readJson } from "@/lib/cron-auth.server";
 
 /* Rotinas dos agentes comerciais (pg_cron → call_site_hook). Nenhuma envia mensagem: todas
    gravam propostas na fila de aprovação do CRM ou avisos para a equipe.
-   Corpo: {"agente": "followup" | "copiloto" | "posvenda" | "vespera", "lote": n} */
+   Corpo: {"agente": "followup" | "copiloto" | "posvenda" | "vespera" | "prospeccao", "lote": n} */
 
 async function handle(request: Request) {
   const denied = await cronUnauthorized(request);
@@ -24,7 +24,9 @@ async function handle(request: Request) {
             ? await m.agentePosvenda({ lote })
             : agente === "vespera"
               ? await m.agenteVespera()
-              : null;
+              : agente === "prospeccao"
+                ? await m.agenteProspeccao({ lote })
+                : null;
     if (!resultado) return Response.json({ ok: false, error: "agente desconhecido" }, { status: 400 });
     return Response.json({ ok: true, agente, resultado });
   } catch (err) {

@@ -26,9 +26,12 @@ export type AcaoProposta = {
   pessoa_nome: string | null;
   etapa_oficial: string | null;
   categoria: string | null;
+  /** O lead escreveu pelo WhatsApp nas últimas 24 h (dá para enviar pela API). */
+  janela_whatsapp: boolean;
 };
 
 export type PainelAprovacoes = {
+  whatsappOficial: boolean;
   pendentes: AcaoProposta[];
   resumo: { pendentes: number; enviadasHoje: number; descartadasHoje: number; comBloqueio: number };
 };
@@ -45,7 +48,7 @@ export const painelAprovacoes = createServerFn({ method: "GET" })
         .order("prioridade", { ascending: false })
         .order("created_at", { ascending: true })
         .limit(200),
-    ) as Omit<AcaoProposta, "pessoa_nome" | "etapa_oficial" | "categoria">[];
+    ) as Omit<AcaoProposta, "pessoa_nome" | "etapa_oficial" | "categoria" | "janela_whatsapp">[];
 
     const pessoas = [...new Set(acoes.map((a) => a.pessoa_id).filter(Boolean))] as string[];
     const negocios = [...new Set(acoes.map((a) => a.negocio_id).filter(Boolean))] as string[];
@@ -62,6 +65,23 @@ export const painelAprovacoes = createServerFn({ method: "GET" })
       ns.forEach((n) => negs.set(n.id, n));
     }
 
+    const { data: wa } = await db.from("crm_integracoes").select("ativo").eq("nome", "whatsapp_oficial").maybeSingle();
+    const whatsappOficial = !!wa?.ativo;
+    const pessoasWa = [...new Set(acoes.filter((a) => a.canal === "whatsapp" && a.pessoa_id).map((a) => a.pessoa_id))] as string[];
+    const janela = new Set<string>();
+    if (whatsappOficial && pessoasWa.length) {
+      const rec = checar(
+        await db
+          .from("crm_atividades")
+          .select("pessoa_id")
+          .eq("canal", "whatsapp")
+          .eq("tipo", "mensagem_recebida")
+          .gte("created_at", new Date(Date.now() - (23 * 60 + 50) * 60_000).toISOString())
+          .in("pessoa_id", pessoasWa),
+      ) as { pessoa_id: string }[];
+      rec.forEach((r) => janela.add(r.pessoa_id));
+    }
+
     const inicioHoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10) + "T03:00:00Z";
     const hoje = checar(
       await db.from("crm_acoes_propostas").select("status").in("status", ["enviada", "descartada"]).gte("updated_at", inicioHoje),
@@ -72,8 +92,10 @@ export const painelAprovacoes = createServerFn({ method: "GET" })
       pessoa_nome: a.pessoa_id ? (nomes.get(a.pessoa_id) ?? null) : null,
       etapa_oficial: a.negocio_id ? (negs.get(a.negocio_id)?.etapa_oficial ?? null) : null,
       categoria: a.negocio_id ? (negs.get(a.negocio_id)?.categoria ?? null) : null,
+      janela_whatsapp: !!a.pessoa_id && janela.has(a.pessoa_id),
     }));
     return {
+      whatsappOficial,
       pendentes,
       resumo: {
         pendentes: pendentes.length,
@@ -105,5 +127,19 @@ export const descartarAcao = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     checar(await context.db.rpc("crm_acao_descartar", { p_id: data.id, p_motivo: data.motivo }));
+    return { ok: true };
+  });
+
+/** Envia pela API oficial do WhatsApp (o banco chama o site; dentro da janela de 24 h). */
+export const enviarPeloWhatsapp = createServerFn({ method: "POST" })
+  .middleware([requireCrmAccess])
+  .inputValidator((input: { id: string; mensagens?: string[] | null }) => ({
+    id: uuidObrigatorio(input?.id, "a ação"),
+    mensagens: Array.isArray(input?.mensagens)
+      ? input.mensagens.map((m) => texto(m, 2000) ?? "").filter(Boolean).slice(0, 6)
+      : null,
+  }))
+  .handler(async ({ data, context }) => {
+    checar(await context.db.rpc("crm_acao_aprovar", { p_id: data.id, p_mensagens: data.mensagens }));
     return { ok: true };
   });
