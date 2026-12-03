@@ -142,6 +142,17 @@ async function chamarIa<T>(
   throw ultimoErro instanceof Error ? ultimoErro : new Error("IA indisponível.");
 }
 
+/** Chamada estruturada genérica (Claude primeiro; provedor reserva se não houver chave). Usada pelos agentes comerciais. */
+export async function iaEstruturada<T>(
+  system: string,
+  user: string,
+  schema: object,
+  nome: string,
+  rapido = true,
+): Promise<T | null> {
+  return chamarIa<T>(system, user, schema, nome, rapido);
+}
+
 export type PapelEmpresa = "protagonista" | "citada" | "veiculo" | "big_tech" | "instituicao";
 
 export type Mencoes = {
