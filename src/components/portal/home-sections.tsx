@@ -185,16 +185,6 @@ function HeroCarousel({ items }: { items: ArticleRow[] }) {
     >
       <div className="hc-head">
         <h2>Acabou de sair</h2>
-        {n > 1 ? (
-          <div className="hc-nav">
-            <button type="button" aria-label="Destaque anterior" onClick={() => go(idx - 1)}>
-              ‹
-            </button>
-            <button type="button" aria-label="Próximo destaque" onClick={() => go(idx + 1)}>
-              ›
-            </button>
-          </div>
-        ) : null}
       </div>
       <div className="hc-track" ref={track}>
         {items.map((a, i) => (
@@ -226,21 +216,6 @@ function HeroCarousel({ items }: { items: ArticleRow[] }) {
           </div>
         ))}
       </div>
-      {n > 1 ? (
-        <div className="hc-dots" role="tablist" aria-label="Escolher destaque">
-          {items.map((a, i) => (
-            <button
-              key={a.id}
-              type="button"
-              role="tab"
-              aria-selected={i === idx}
-              aria-label={`Destaque ${i + 1}`}
-              className={i === idx ? "on" : undefined}
-              onClick={() => go(i)}
-            />
-          ))}
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -294,10 +269,15 @@ export function HomeNews({ items }: { items: ArticleRow[] }) {
           Ver todas →
         </Link>
       </div>
-      <div className="grid-3 compact-m">
-        {items.map((a) => (
+      <div className="grid-news compact-m">
+        {items.slice(0, 5).map((a) => (
           <HomeCard key={a.id} a={a} />
         ))}
+      </div>
+      <div className="news-more">
+        <Link className="btn line" to="/noticias" search={{}}>
+          Ver mais notícias
+        </Link>
       </div>
     </section>
   );

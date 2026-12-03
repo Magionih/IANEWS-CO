@@ -196,7 +196,7 @@ function PortalHome() {
   // Últimas: 5 mais recentes e, ao lado, as que acabaram de sair com foto boa (horizontal e nítida).
   const latest = take(articles, 5);
   const featured = take(articles, 5, capaBoa);
-  const news = take(articles, 9, capaBoa);
+  const news = take(articles, 5, capaBoa);
 
   const mais = take(articles, 8, capaBoa);
   // Faixas por editoria: sem repetir o que já apareceu acima; precisa de 4 para valer a faixa.
