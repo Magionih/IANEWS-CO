@@ -65,6 +65,7 @@ import { Route as ApiPublicEngagementRouteImport } from './routes/api/public/eng
 import { Route as ApiPublicFgiaRouteImport } from './routes/api/public/fgia'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicInscricaoRouteImport } from './routes/api/public/inscricao'
+import { Route as ApiPublicNewsletterFeedbackRouteImport } from './routes/api/public/newsletter-feedback'
 import { Route as ApiPublicPalcoRouteImport } from './routes/api/public/palco'
 import { Route as ApiPublicPalcoCheckoutRouteImport } from './routes/api/public/palco-checkout'
 import { Route as ApiPublicPautaRouteImport } from './routes/api/public/pauta'
@@ -379,6 +380,12 @@ const ApiPublicInscricaoRoute = ApiPublicInscricaoRouteImport.update({
   path: '/api/public/inscricao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicNewsletterFeedbackRoute =
+  ApiPublicNewsletterFeedbackRouteImport.update({
+    id: '/api/public/newsletter-feedback',
+    path: '/api/public/newsletter-feedback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPalcoRoute = ApiPublicPalcoRouteImport.update({
   id: '/api/public/palco',
   path: '/api/public/palco',
@@ -614,6 +621,7 @@ export interface FileRoutesByFullPath {
   '/api/public/fgia': typeof ApiPublicFgiaRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/inscricao': typeof ApiPublicInscricaoRoute
+  '/api/public/newsletter-feedback': typeof ApiPublicNewsletterFeedbackRoute
   '/api/public/palco': typeof ApiPublicPalcoRoute
   '/api/public/palco-checkout': typeof ApiPublicPalcoCheckoutRoute
   '/api/public/pauta': typeof ApiPublicPautaRoute
@@ -704,6 +712,7 @@ export interface FileRoutesByTo {
   '/api/public/fgia': typeof ApiPublicFgiaRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/inscricao': typeof ApiPublicInscricaoRoute
+  '/api/public/newsletter-feedback': typeof ApiPublicNewsletterFeedbackRoute
   '/api/public/palco': typeof ApiPublicPalcoRoute
   '/api/public/palco-checkout': typeof ApiPublicPalcoCheckoutRoute
   '/api/public/pauta': typeof ApiPublicPautaRoute
@@ -796,6 +805,7 @@ export interface FileRoutesById {
   '/api/public/fgia': typeof ApiPublicFgiaRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/inscricao': typeof ApiPublicInscricaoRoute
+  '/api/public/newsletter-feedback': typeof ApiPublicNewsletterFeedbackRoute
   '/api/public/palco': typeof ApiPublicPalcoRoute
   '/api/public/palco-checkout': typeof ApiPublicPalcoCheckoutRoute
   '/api/public/pauta': typeof ApiPublicPautaRoute
@@ -888,6 +898,7 @@ export interface FileRouteTypes {
     | '/api/public/fgia'
     | '/api/public/health'
     | '/api/public/inscricao'
+    | '/api/public/newsletter-feedback'
     | '/api/public/palco'
     | '/api/public/palco-checkout'
     | '/api/public/pauta'
@@ -978,6 +989,7 @@ export interface FileRouteTypes {
     | '/api/public/fgia'
     | '/api/public/health'
     | '/api/public/inscricao'
+    | '/api/public/newsletter-feedback'
     | '/api/public/palco'
     | '/api/public/palco-checkout'
     | '/api/public/pauta'
@@ -1069,6 +1081,7 @@ export interface FileRouteTypes {
     | '/api/public/fgia'
     | '/api/public/health'
     | '/api/public/inscricao'
+    | '/api/public/newsletter-feedback'
     | '/api/public/palco'
     | '/api/public/palco-checkout'
     | '/api/public/pauta'
@@ -1159,6 +1172,7 @@ export interface RootRouteChildren {
   ApiPublicFgiaRoute: typeof ApiPublicFgiaRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicInscricaoRoute: typeof ApiPublicInscricaoRoute
+  ApiPublicNewsletterFeedbackRoute: typeof ApiPublicNewsletterFeedbackRoute
   ApiPublicPalcoRoute: typeof ApiPublicPalcoRoute
   ApiPublicPalcoCheckoutRoute: typeof ApiPublicPalcoCheckoutRoute
   ApiPublicPautaRoute: typeof ApiPublicPautaRoute
@@ -1588,6 +1602,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicInscricaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/newsletter-feedback': {
+      id: '/api/public/newsletter-feedback'
+      path: '/api/public/newsletter-feedback'
+      fullPath: '/api/public/newsletter-feedback'
+      preLoaderRoute: typeof ApiPublicNewsletterFeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/palco': {
       id: '/api/public/palco'
       path: '/api/public/palco'
@@ -1891,6 +1912,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicFgiaRoute: ApiPublicFgiaRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicInscricaoRoute: ApiPublicInscricaoRoute,
+  ApiPublicNewsletterFeedbackRoute: ApiPublicNewsletterFeedbackRoute,
   ApiPublicPalcoRoute: ApiPublicPalcoRoute,
   ApiPublicPalcoCheckoutRoute: ApiPublicPalcoCheckoutRoute,
   ApiPublicPautaRoute: ApiPublicPautaRoute,
