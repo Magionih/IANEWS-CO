@@ -73,6 +73,7 @@ import { Route as ApiPublicPautaAudioRouteImport } from './routes/api/public/pau
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
 import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
 import { Route as ApiPublicVisitaRouteImport } from './routes/api/public/visita'
+import { Route as ApiPublicHooksAgentesRouteImport } from './routes/api/public/hooks/agentes'
 import { Route as ApiPublicHooksAsaasRouteImport } from './routes/api/public/hooks/asaas'
 import { Route as ApiPublicHooksAsaasSetupRouteImport } from './routes/api/public/hooks/asaas-setup'
 import { Route as ApiPublicHooksAutoLeadsRouteImport } from './routes/api/public/hooks/auto-leads'
@@ -421,6 +422,11 @@ const ApiPublicVisitaRoute = ApiPublicVisitaRouteImport.update({
   path: '/api/public/visita',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksAgentesRoute = ApiPublicHooksAgentesRouteImport.update({
+  id: '/api/public/hooks/agentes',
+  path: '/api/public/hooks/agentes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksAsaasRoute = ApiPublicHooksAsaasRouteImport.update({
   id: '/api/public/hooks/asaas',
   path: '/api/public/hooks/asaas',
@@ -629,6 +635,7 @@ export interface FileRoutesByFullPath {
   '/api/public/track': typeof ApiPublicTrackRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/visita': typeof ApiPublicVisitaRoute
+  '/api/public/hooks/agentes': typeof ApiPublicHooksAgentesRoute
   '/api/public/hooks/asaas': typeof ApiPublicHooksAsaasRoute
   '/api/public/hooks/asaas-setup': typeof ApiPublicHooksAsaasSetupRoute
   '/api/public/hooks/auto-leads': typeof ApiPublicHooksAutoLeadsRoute
@@ -720,6 +727,7 @@ export interface FileRoutesByTo {
   '/api/public/track': typeof ApiPublicTrackRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/visita': typeof ApiPublicVisitaRoute
+  '/api/public/hooks/agentes': typeof ApiPublicHooksAgentesRoute
   '/api/public/hooks/asaas': typeof ApiPublicHooksAsaasRoute
   '/api/public/hooks/asaas-setup': typeof ApiPublicHooksAsaasSetupRoute
   '/api/public/hooks/auto-leads': typeof ApiPublicHooksAutoLeadsRoute
@@ -813,6 +821,7 @@ export interface FileRoutesById {
   '/api/public/track': typeof ApiPublicTrackRoute
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/api/public/visita': typeof ApiPublicVisitaRoute
+  '/api/public/hooks/agentes': typeof ApiPublicHooksAgentesRoute
   '/api/public/hooks/asaas': typeof ApiPublicHooksAsaasRoute
   '/api/public/hooks/asaas-setup': typeof ApiPublicHooksAsaasSetupRoute
   '/api/public/hooks/auto-leads': typeof ApiPublicHooksAutoLeadsRoute
@@ -906,6 +915,7 @@ export interface FileRouteTypes {
     | '/api/public/track'
     | '/api/public/unsubscribe'
     | '/api/public/visita'
+    | '/api/public/hooks/agentes'
     | '/api/public/hooks/asaas'
     | '/api/public/hooks/asaas-setup'
     | '/api/public/hooks/auto-leads'
@@ -997,6 +1007,7 @@ export interface FileRouteTypes {
     | '/api/public/track'
     | '/api/public/unsubscribe'
     | '/api/public/visita'
+    | '/api/public/hooks/agentes'
     | '/api/public/hooks/asaas'
     | '/api/public/hooks/asaas-setup'
     | '/api/public/hooks/auto-leads'
@@ -1089,6 +1100,7 @@ export interface FileRouteTypes {
     | '/api/public/track'
     | '/api/public/unsubscribe'
     | '/api/public/visita'
+    | '/api/public/hooks/agentes'
     | '/api/public/hooks/asaas'
     | '/api/public/hooks/asaas-setup'
     | '/api/public/hooks/auto-leads'
@@ -1180,6 +1192,7 @@ export interface RootRouteChildren {
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
   ApiPublicUnsubscribeRoute: typeof ApiPublicUnsubscribeRoute
   ApiPublicVisitaRoute: typeof ApiPublicVisitaRoute
+  ApiPublicHooksAgentesRoute: typeof ApiPublicHooksAgentesRoute
   ApiPublicHooksAsaasRoute: typeof ApiPublicHooksAsaasRoute
   ApiPublicHooksAsaasSetupRoute: typeof ApiPublicHooksAsaasSetupRoute
   ApiPublicHooksAutoLeadsRoute: typeof ApiPublicHooksAutoLeadsRoute
@@ -1658,6 +1671,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVisitaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/agentes': {
+      id: '/api/public/hooks/agentes'
+      path: '/api/public/hooks/agentes'
+      fullPath: '/api/public/hooks/agentes'
+      preLoaderRoute: typeof ApiPublicHooksAgentesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/asaas': {
       id: '/api/public/hooks/asaas'
       path: '/api/public/hooks/asaas'
@@ -1920,6 +1940,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTrackRoute: ApiPublicTrackRoute,
   ApiPublicUnsubscribeRoute: ApiPublicUnsubscribeRoute,
   ApiPublicVisitaRoute: ApiPublicVisitaRoute,
+  ApiPublicHooksAgentesRoute: ApiPublicHooksAgentesRoute,
   ApiPublicHooksAsaasRoute: ApiPublicHooksAsaasRoute,
   ApiPublicHooksAsaasSetupRoute: ApiPublicHooksAsaasSetupRoute,
   ApiPublicHooksAutoLeadsRoute: ApiPublicHooksAutoLeadsRoute,

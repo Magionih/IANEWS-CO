@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as CrmRouteImport } from './routes/_crm'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as CrmIndexRouteImport } from './routes/_crm.index'
+import { Route as CrmAprovacoesRouteImport } from './routes/_crm.aprovacoes'
 import { Route as CrmAudienciaRouteImport } from './routes/_crm.audiencia'
 import { Route as CrmCalendarioRouteImport } from './routes/_crm.calendario'
 import { Route as CrmClientesRouteImport } from './routes/_crm.clientes'
@@ -51,6 +52,11 @@ const LoginRoute = LoginRouteImport.update({
 const CrmIndexRoute = CrmIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => CrmRoute,
+} as any)
+const CrmAprovacoesRoute = CrmAprovacoesRouteImport.update({
+  id: '/aprovacoes',
+  path: '/aprovacoes',
   getParentRoute: () => CrmRoute,
 } as any)
 const CrmAudienciaRoute = CrmAudienciaRouteImport.update({
@@ -187,6 +193,7 @@ const ApiHooksCrmWeeklyRoute = ApiHooksCrmWeeklyRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof CrmIndexRoute
   '/login': typeof LoginRoute
+  '/aprovacoes': typeof CrmAprovacoesRoute
   '/audiencia': typeof CrmAudienciaRoute
   '/calendario': typeof CrmCalendarioRoute
   '/clientes': typeof CrmClientesRoute
@@ -216,6 +223,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/aprovacoes': typeof CrmAprovacoesRoute
   '/audiencia': typeof CrmAudienciaRoute
   '/calendario': typeof CrmCalendarioRoute
   '/clientes': typeof CrmClientesRoute
@@ -248,6 +256,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_crm': typeof CrmRouteWithChildren
   '/login': typeof LoginRoute
+  '/_crm/aprovacoes': typeof CrmAprovacoesRoute
   '/_crm/audiencia': typeof CrmAudienciaRoute
   '/_crm/calendario': typeof CrmCalendarioRoute
   '/_crm/clientes': typeof CrmClientesRoute
@@ -281,6 +290,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/aprovacoes'
     | '/audiencia'
     | '/calendario'
     | '/clientes'
@@ -310,6 +320,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/aprovacoes'
     | '/audiencia'
     | '/calendario'
     | '/clientes'
@@ -341,6 +352,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_crm'
     | '/login'
+    | '/_crm/aprovacoes'
     | '/_crm/audiencia'
     | '/_crm/calendario'
     | '/_crm/clientes'
@@ -398,6 +410,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof CrmIndexRouteImport
+      parentRoute: typeof CrmRoute
+    }
+    '/_crm/aprovacoes': {
+      id: '/_crm/aprovacoes'
+      path: '/aprovacoes'
+      fullPath: '/aprovacoes'
+      preLoaderRoute: typeof CrmAprovacoesRouteImport
       parentRoute: typeof CrmRoute
     }
     '/_crm/audiencia': {
@@ -586,6 +605,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface CrmRouteChildren {
+  CrmAprovacoesRoute: typeof CrmAprovacoesRoute
   CrmAudienciaRoute: typeof CrmAudienciaRoute
   CrmCalendarioRoute: typeof CrmCalendarioRoute
   CrmClientesRoute: typeof CrmClientesRoute
@@ -614,6 +634,7 @@ interface CrmRouteChildren {
 }
 
 const CrmRouteChildren: CrmRouteChildren = {
+  CrmAprovacoesRoute: CrmAprovacoesRoute,
   CrmAudienciaRoute: CrmAudienciaRoute,
   CrmCalendarioRoute: CrmCalendarioRoute,
   CrmClientesRoute: CrmClientesRoute,

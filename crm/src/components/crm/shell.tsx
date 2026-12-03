@@ -99,6 +99,7 @@ const SECOES: Secao[] = [
       },
       { to: "/lista", rotulo: "Lista do dia", icone: ListOrdered, dica: "Quem abordar hoje" },
       { to: "/fila", rotulo: "Fila do dia", icone: Send, dica: "Mensagens prontas para enviar" },
+      { to: "/aprovacoes", rotulo: "Aprovações", icone: CalendarCheck, dica: "O que os agentes prepararam para revisar" },
       { to: "/direct", rotulo: "Conversas", icone: MessageCircle, dica: "Direct do Instagram" },
     ],
   },
