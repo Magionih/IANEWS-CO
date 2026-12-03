@@ -56,7 +56,6 @@ export async function sendWelcomeEmail(lead: LeadRow) {
     const { articles, total } = await maisLidas();
     const result = await sendTemplateEmail("lead-welcome", lead.email, {
       idempotencyKey: `lead-welcome-${lead.id}`,
-      replyTo: "magionih@gmail.com",
       templateData: {
         name: lead.full_name?.split(" ")[0] ?? undefined,
         origin: lead.source ?? undefined,
