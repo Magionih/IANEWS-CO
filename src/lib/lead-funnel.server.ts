@@ -13,16 +13,57 @@ type LeadRow = {
   created_at: string;
 };
 
-/** Envia o e-mail de boas-vindas (sem pedir confirmação) e marca a data de envio.
- *  Desde 04/11/2026 não há confirmação: quem se inscreve já recebe a próxima edição. */
+/** Matérias mais lidas dos últimos 14 dias (com foto) para o "Comece por aqui". */
+async function maisLidas() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  try {
+    const since = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString();
+    const [{ data }, { count }] = await Promise.all([
+      supabaseAdmin
+        .from("articles")
+        .select("slug, title, category, cover_image_url")
+        .eq("status", "published")
+        .lte("published_at", new Date().toISOString())
+        .gte("published_at", since)
+        .not("cover_image_url", "is", null)
+        .order("views_count", { ascending: false })
+        .limit(3),
+      supabaseAdmin
+        .from("articles")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published")
+        .lte("published_at", new Date().toISOString()),
+    ]);
+    return {
+      articles: (data ?? []) as {
+        slug: string;
+        title: string;
+        category: string;
+        cover_image_url: string | null;
+      }[],
+      total: count ?? 0,
+    };
+  } catch {
+    return { articles: [], total: 0 };
+  }
+}
+
+/** Envia o e-mail de boas-vindas e marca a data de envio. A inscrição já vale desde o cadastro;
+ *  o botão "Sim, quero receber" confirma o e-mail (confirmed_at) e "Não quero" descadastra. */
 export async function sendWelcomeEmail(lead: LeadRow) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   try {
+    const { articles, total } = await maisLidas();
     const result = await sendTemplateEmail("lead-welcome", lead.email, {
       idempotencyKey: `lead-welcome-${lead.id}`,
+      replyTo: "magionih@gmail.com",
       templateData: {
         name: lead.full_name?.split(" ")[0] ?? undefined,
         origin: lead.source ?? undefined,
+        confirmUrl: `${confirmUrlFor(lead.confirm_token)}&utm_source=email&utm_medium=email&utm_campaign=boas-vindas`,
+        unsubscribeUrl: `${SITE_URL}/descadastrar?t=${lead.confirm_token}`,
+        articles,
+        totalArticles: total,
       },
     });
     await supabaseAdmin
