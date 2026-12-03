@@ -22,6 +22,44 @@ export function claudeConfigurado(): boolean {
   return Boolean(chaveAnthropic());
 }
 
+/** Lê o JSON devolvido em texto (com ou sem cerca de código). */
+function jsonDoTexto<T>(texto: string): T | null {
+  const t = texto.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+  const ini = t.indexOf("{");
+  const fim = t.lastIndexOf("}");
+  if (ini < 0 || fim <= ini) return null;
+  try {
+    return JSON.parse(t.slice(ini, fim + 1)) as T;
+  } catch {
+    return null;
+  }
+}
+
+type Bloco = { type: string; name?: string; input?: unknown; text?: string };
+
+const LIMITES = new Set(["maxItems", "minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"]);
+
+/** Schema para a saída estruturada: tira limites numéricos que ela não aceita (o prompt já pede) e
+    fecha os objetos (additionalProperties: false). */
+export function schemaSaida(no: unknown): unknown {
+  if (Array.isArray(no)) return no.map(schemaSaida);
+  if (!no || typeof no !== "object") return no;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(no as Record<string, unknown>)) {
+    if (LIMITES.has(k)) continue;
+    if (k === "minItems" && typeof v === "number" && v > 1) continue;
+    out[k] = k === "enum" || k === "required" ? v : schemaSaida(v);
+  }
+  const tipo = out.type;
+  if ((tipo === "object" || (Array.isArray(tipo) && tipo.includes("object")) || out.properties) && !("additionalProperties" in out)) {
+    out.additionalProperties = false;
+  }
+  return out;
+}
+
+/* Resposta estruturada do Claude. Os modelos atuais não aceitam tool_choice forçado ("tool"/"any"):
+   o caminho principal é a saída estruturada (output_config.format, JSON Schema). Se o schema tiver algo
+   que a saída estruturada não aceita, cai para a ferramenta com tool_choice "auto". */
 async function chamarClaude<T>(
   system: string,
   user: string,
@@ -33,54 +71,66 @@ async function chamarClaude<T>(
   let ultimoErro: unknown = null;
   const modelos = rapido ? [CLAUDE_FAST, CLAUDE_MODEL] : [CLAUDE_MODEL, CLAUDE_FAST];
   for (const model of modelos) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 55_000);
-    try {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 4096,
-          system,
-          messages: [{ role: "user", content: user }],
-          tools: [
-            {
-              name: nome,
-              description: "Devolve a resposta no formato pedido.",
-              input_schema: schema,
-            },
-          ],
-          tool_choice: { type: "tool", name: nome },
-        }),
-      });
-      if (!res.ok) {
-        const texto = (await res.text()).slice(0, 200);
-        if ([404, 429, 500, 503, 529].includes(res.status)) {
-          ultimoErro = new Error(`Claude ${res.status} (${model}): ${texto}`);
-          continue;
+    for (const modo of ["saida", "ferramenta"] as const) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 55_000);
+      try {
+        const corpo =
+          modo === "saida"
+            ? { output_config: { format: { type: "json_schema", schema: schemaSaida(schema) } } }
+            : {
+                tools: [{ name: nome, description: "Devolve a resposta no formato pedido.", input_schema: schema }],
+                tool_choice: { type: "auto" },
+              };
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "x-api-key": apiKey,
+            "anthropic-version": "2023-06-01",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 8192,
+            system:
+              modo === "saida"
+                ? system
+                : `${system}\n\nResponda somente chamando a ferramenta ${nome}, com todos os campos do formato.`,
+            messages: [{ role: "user", content: user }],
+            ...corpo,
+          }),
+        });
+        if (!res.ok) {
+          const texto = (await res.text()).slice(0, 300);
+          if (res.status === 400 && modo === "saida") {
+            // Schema fora do que a saída estruturada aceita: tenta pela ferramenta
+            ultimoErro = new Error(`Claude 400 saída estruturada (${model}): ${texto}`);
+            continue;
+          }
+          if ([404, 429, 500, 503, 529].includes(res.status)) {
+            ultimoErro = new Error(`Claude ${res.status} (${model}): ${texto}`);
+            break;
+          }
+          throw new Error(`Claude ${res.status} (${model}): ${texto}`);
         }
-        throw new Error(`Claude ${res.status}: ${texto}`);
+        const json = (await res.json()) as { content?: Bloco[]; stop_reason?: string };
+        const blocos = json.content ?? [];
+        const tool = blocos.find((c) => c.type === "tool_use" && c.input);
+        if (tool?.input) return tool.input as T;
+        const texto = blocos.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+        const lido = jsonDoTexto<T>(texto);
+        if (lido) return lido;
+        ultimoErro = new Error(`Claude não devolveu a resposta estruturada (${model}, ${json.stop_reason ?? "?"}).`);
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          ultimoErro = new Error(`Claude tempo esgotado (${model})`);
+          break;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
       }
-      const json = (await res.json()) as {
-        content?: { type: string; name?: string; input?: unknown }[];
-      };
-      const tool = (json.content ?? []).find((c) => c.type === "tool_use");
-      if (!tool?.input) throw new Error("Claude não devolveu a resposta estruturada.");
-      return tool.input as T;
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        ultimoErro = new Error(`Claude tempo esgotado (${model})`);
-        continue;
-      }
-      throw err;
-    } finally {
-      clearTimeout(timer);
     }
   }
   throw ultimoErro instanceof Error ? ultimoErro : new Error("Claude indisponível.");
