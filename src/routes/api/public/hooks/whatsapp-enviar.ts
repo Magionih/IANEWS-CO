@@ -20,7 +20,7 @@ async function handle(request: Request) {
   const db = supabaseAdmin as any;
   const { data: a } = await db
     .from("crm_acoes_propostas")
-    .select("id, status, canal, destino, pessoa_id, mensagens, bloqueios")
+    .select("id, status, canal, destino, pessoa_id, mensagens, bloqueios, arquivo")
     .eq("id", id)
     .maybeSingle();
   if (!a || a.status !== "aprovada" || a.canal !== "whatsapp") return Response.json({ ok: true, ignorado: a?.status ?? "não encontrada" });
@@ -37,11 +37,27 @@ async function handle(request: Request) {
   const { data: aberta } = await db.rpc("crm_whatsapp_janela_aberta", { p_pessoa: a.pessoa_id });
   if (!aberta) return devolver("fora da janela de 24 h da Meta. Envie pelo celular; o CRM registra sozinho.");
 
+  // Arquivo da ação (apresentação, planos, briefing...): sai pela API só se houver PDF público ligado
+  // em auto_config.whatsapp_arquivos. Sem ele, nada é enviado: a equipe manda pelo celular, na ordem certa.
+  // O PDF fica no bucket privado "materiais" e sai por um link assinado de 30 minutos (valores não ficam públicos).
+  let doc: { url: string; nome: string } | null = null;
+  if (a.arquivo) {
+    const chave = String(a.arquivo).startsWith("contrato:") ? "contrato" : String(a.arquivo);
+    if (chave === "contrato") return devolver("o PDF do contrato vai junto: envie pelo celular (imprima em Fechamento).");
+    const { data: cfg } = await db.from("auto_config").select("valor").eq("chave", "whatsapp_arquivos").maybeSingle();
+    const item = (cfg?.valor as Record<string, { caminho?: string; nome?: string }> | null)?.[chave];
+    if (!item?.caminho) return devolver(`o arquivo "${chave}" não está ligado ao WhatsApp oficial. Envie pelo celular.`);
+    const { data: s } = await db.storage.from("materiais").createSignedUrl(item.caminho, 1800);
+    if (!s?.signedUrl) return devolver(`o PDF "${item.caminho}" não está no Storage (bucket materiais). Envie pelo celular.`);
+    doc = { url: s.signedUrl, nome: item.nome ?? `IA News - ${chave}.pdf` };
+  }
+
   try {
-    const { enviarTexto } = await import("@/lib/whatsapp/ycloud.server");
+    const { enviarDocumento, enviarTexto } = await import("@/lib/whatsapp/ycloud.server");
     for (const m of (a.mensagens as string[]).filter((x) => x.trim())) {
       await enviarTexto(a.destino, m);
     }
+    if (doc) await enviarDocumento(a.destino, doc.url, doc.nome);
   } catch (err) {
     return devolver(`a API recusou (${err instanceof Error ? err.message.slice(0, 160) : "erro"}).`);
   }

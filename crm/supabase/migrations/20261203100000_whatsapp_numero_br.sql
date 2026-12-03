@@ -245,3 +245,28 @@ begin
 end $$;
 revoke execute on function public.crm_importar_leads(uuid, jsonb) from public, anon;
 grant execute on function public.crm_importar_leads(uuid, jsonb) to authenticated;
+
+-- Arquivos pelo WhatsApp oficial --------------------------------------------------------------------
+-- 1) O que o lead manda (foto, PDF, áudio) fica no bucket privado whatsapp-midia; a equipe abre pelo CRM.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('whatsapp-midia', 'whatsapp-midia', false, 26214400)
+on conflict (id) do nothing;
+
+drop policy if exists "crm le midia do whatsapp" on storage.objects;
+create policy "crm le midia do whatsapp" on storage.objects for select to authenticated
+  using (bucket_id = 'whatsapp-midia' and public.crm_tem_acesso());
+
+-- 2) O que a Renata manda (apresentação, planos, briefing): PDFs no bucket privado materiais, pasta
+--    whatsapp/, enviados por link assinado de 30 minutos. Sem o PDF lá, a ação volta para a equipe.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('materiais', 'materiais', false, 26214400)
+on conflict (id) do nothing;
+
+insert into auto_config (chave, valor) values ('whatsapp_arquivos', jsonb_build_object(
+  'apresentacao',      jsonb_build_object('caminho', 'whatsapp/IA-News-Midia-Kit-2026.pdf',               'nome', 'IA News - Mídia Kit 2026.pdf'),
+  'midia_kit',         jsonb_build_object('caminho', 'whatsapp/IA-News-Midia-Kit-2026.pdf',               'nome', 'IA News - Mídia Kit 2026.pdf'),
+  'planos',            jsonb_build_object('caminho', 'whatsapp/IA-News-Planos-2026.pdf',                  'nome', 'IA News - Planos 2026.pdf'),
+  'briefing',          jsonb_build_object('caminho', 'whatsapp/IA-News-Briefing-Destaque.pdf',            'nome', 'IA News - Briefing.pdf'),
+  'briefing_cortesia', jsonb_build_object('caminho', 'whatsapp/IA-News-Briefing-Destaque-Cortesia.pdf',   'nome', 'IA News - Briefing.pdf')
+))
+on conflict (chave) do nothing;
