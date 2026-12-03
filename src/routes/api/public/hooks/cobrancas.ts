@@ -75,6 +75,29 @@ async function handle(request: Request) {
         pessoa_id: neg?.pessoa_id ?? null,
         negocio_id: c.negocio_id,
       });
+      // Também em Aprovações, para sair pela API do WhatsApp com um clique (respeita o modo teste)
+      const { data: permite } = await db.rpc("crm_operacao_permite", { p_pessoa: neg?.pessoa_id ?? null });
+      if (permite && neg?.pessoa_id) {
+        const { data: p } = await db.from("crm_pessoas").select("whatsapp, email, instagram").eq("id", neg.pessoa_id).maybeSingle();
+        const canal = p?.whatsapp ? "whatsapp" : p?.email ? "email" : p?.instagram ? "instagram" : null;
+        await db.from("crm_acoes_propostas").insert({
+          agente: "fechamento",
+          tipo: "cobranca_link",
+          chave: `cobranca:${pg.id}`,
+          negocio_id: c.negocio_id,
+          pessoa_id: neg.pessoa_id,
+          canal,
+          destino: canal === "whatsapp" ? p?.whatsapp : canal === "email" ? p?.email : p?.instagram ?? null,
+          mensagens: [
+            `${c.pessoa?.split(" ")[0] ?? "Oi"}, a prévia foi aprovada! Para confirmarmos a data de publicação, o pagamento pode ser feito por Pix ou cartão neste link: ${link.url}`,
+            "Assim que o pagamento cair, a baixa é automática e eu te confirmo a data.",
+          ],
+          contexto: "Prévia aprovada (pago): link de pagamento do Asaas. Com a baixa, a publicação é agendada sozinha.",
+          script: "cobrança após prévia",
+          prioridade: 92,
+          bloqueios: canal ? [] : ["G01: lead sem WhatsApp, e-mail ou Instagram no CRM"],
+        });
+      }
       criadas++;
     }
     return Response.json({ ok: true, criadas });
