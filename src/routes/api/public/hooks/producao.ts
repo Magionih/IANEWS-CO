@@ -14,6 +14,61 @@ async function subir(db: any, dest: string, png: Buffer): Promise<void> {
   }
 }
 
+/** Gera o PDF da prévia a partir do que está gravado (matéria, telas, fotos, collabs) e grava em
+ *  auto_producoes.previa_pdf. Gravar o PDF reaciona o aviso da prévia: ele vai para Aprovações já com o
+ *  PDF anexado. Usada logo depois da produção e, se falhar, de novo na rodada seguinte. */
+async function gravarPreviaPdf(db: any, producaoId: string): Promise<string> {
+  const { gerarPreviaPdf } = await import("@/lib/automacao/previa-pdf.server");
+  const { numeroOficial } = await import("@/lib/whatsapp/ycloud.server");
+  const { data: pr, error } = await db
+    .from("auto_producoes")
+    .select("id, versao, conteudo, telas, fotos, collabs, article_id, briefing_id, pessoa_id, empresa_id")
+    .eq("id", producaoId)
+    .single();
+  if (error || !pr) throw new Error(`PDF da prévia: produção não encontrada (${error?.message ?? ""})`);
+  const [{ data: b }, { data: art }, { data: pes }, { data: emp }] = await Promise.all([
+    db.from("auto_briefings").select("dados").eq("id", pr.briefing_id).maybeSingle(),
+    pr.article_id ? db.from("articles").select("slug").eq("id", pr.article_id).maybeSingle() : Promise.resolve({ data: null }),
+    pr.pessoa_id ? db.from("crm_pessoas").select("nome").eq("id", pr.pessoa_id).maybeSingle() : Promise.resolve({ data: null }),
+    pr.empresa_id ? db.from("crm_empresas").select("nome").eq("id", pr.empresa_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const dados = (b?.dados ?? {}) as Record<string, unknown>;
+  const c = (pr.conteudo ?? {}) as Record<string, string>;
+  const nome = String(dados.nome ?? pes?.nome ?? "");
+  const cargo = String(dados.cargo ?? "");
+  const empresa = String(dados.empresa ?? emp?.nome ?? "");
+  const foto = ((pr.fotos ?? []) as string[])[0] ?? null;
+  const pdf = await gerarPreviaPdf({
+    titulo: c.titulo ?? "",
+    dek: c.dek ?? "",
+    body_markdown: c.body_markdown ?? "",
+    category: c.category ?? "",
+    legenda: c.legenda ?? "",
+    slug: art?.slug ?? null,
+    telas: (pr.telas ?? []) as string[],
+    foto,
+    legendaFoto: foto
+      ? `${[nome, cargo && empresa ? `${cargo} da ${empresa}` : cargo || empresa].filter(Boolean).join(", ")}. Foto: divulgação${empresa ? `/${empresa}` : ""}`
+      : null,
+    collabs: ((pr.collabs ?? []) as string[]).filter(Boolean),
+    nome,
+    whatsapp: numeroOficial(),
+  });
+  const base = (empresa || nome).normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "destaque";
+  const arquivo = `${producaoId}/Previa-IA-News-${base}-v${pr.versao}.pdf`;
+  let e5: { message?: string } | null = null;
+  for (let t = 0; t < 3; t++) {
+    ({ error: e5 } = await db.storage.from("producoes").upload(arquivo, pdf, { contentType: "application/pdf", upsert: true }));
+    if (!e5) break;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  if (e5) throw new Error(`PDF da prévia: ${e5.message || "falha no envio"}`);
+  const url = db.storage.from("producoes").getPublicUrl(arquivo).data.publicUrl as string;
+  const { error: e6 } = await db.from("auto_producoes").update({ previa_pdf: url, erro: null }).eq("id", producaoId);
+  if (e6) throw new Error(`PDF da prévia: ${e6.message}`);
+  return url;
+}
+
 /* Esteira de produção do destaque: para cada briefing enviado (ou com ajuste pedido), a IA escreve a
    matéria, a legenda e as telas; as fotos do briefing viram capa e imagens públicas; as telas viram PNG;
    o banco grava a prévia e avisa o lead. Depois, envia pelo WhatsApp os avisos automáticos pendentes. */
@@ -80,6 +135,8 @@ async function handle(request: Request) {
         p_briefing: p.briefing_id,
       });
       if (e1) throw new Error(e1.message);
+      // Versão nova: o PDF anterior deixa de valer até o novo ficar pronto
+      await db.from("auto_producoes").update({ previa_pdf: null }).eq("id", producaoId);
       try {
         const conteudo = await redigirDestaque({
           dados: p.dados ?? {},
@@ -163,6 +220,18 @@ async function handle(request: Request) {
           p_erro: null,
         });
         if (e4) throw new Error(e4.message);
+
+        // Prévia em PDF (padrão IA News, 2 páginas): é ela que vai para o cliente, nunca a página do site.
+        if ((salvo as { ok?: boolean } | null)?.ok) {
+          try {
+            (salvo as Record<string, unknown>).previa_pdf = await gravarPreviaPdf(db, producaoId);
+          } catch (errPdf) {
+            // A matéria já está salva: só o PDF falhou. Fica marcado e a rodada seguinte gera de novo.
+            const m = errPdf instanceof Error ? errPdf.message : String(errPdf);
+            await db.from("auto_producoes").update({ erro: m }).eq("id", producaoId);
+            (salvo as Record<string, unknown>).erro_pdf = m;
+          }
+        }
         resultado.push(salvo);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -178,16 +247,37 @@ async function handle(request: Request) {
       }
     }
 
-    // Avisos automáticos pelo WhatsApp oficial (prévia pronta, data marcada, publicado)
+    // Prévias sem PDF (o PDF falhou na rodada anterior, ou a prévia é do formato antigo): gera agora.
+    const { data: semPdf } = await db
+      .from("auto_producoes_painel")
+      .select("id")
+      .eq("status", "previa")
+      .eq("briefing_status", "previa")
+      .is("previa_pdf", null)
+      .limit(2);
+    for (const r of (semPdf ?? []) as { id: string }[]) {
+      try {
+        resultado.push({ producao: r.id, previa_pdf: await gravarPreviaPdf(db, r.id) });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        await db.from("auto_producoes").update({ erro: msg }).eq("id", r.id);
+        resultado.push({ producao: r.id, erro: msg });
+      }
+    }
+
+    // Avisos automáticos pela API antiga da Meta (data marcada, publicado). A prévia não sai por aqui:
+    // ela vai com o PDF anexado, por Aprovações (WhatsApp oficial). Nada sai antes da ativação oficial.
     const avisos: unknown[] = [];
-    if (whatsappConfigurado()) {
+    const { operacaoComercial } = await import("@/lib/agentes/fila.server");
+    const op = await operacaoComercial(db);
+    if (whatsappConfigurado() && op.modo !== "desligada") {
       const { data: fila } = await db
         .from("auto_fila")
         .select("id, destino, mensagem, negocio_id, pessoa_id")
         .eq("canal", "whatsapp")
         .eq("status", "pendente")
         .eq("automatico", true)
-        .in("passo", ["previa", "data", "publicado"])
+        .in("passo", ["data", "publicado"])
         .limit(10);
       for (const f of (fila ?? []) as {
         id: string;
@@ -196,6 +286,7 @@ async function handle(request: Request) {
         negocio_id: string;
         pessoa_id: string | null;
       }[]) {
+        if (!op.permite(f.pessoa_id)) continue;
         try {
           await enviarWhatsApp(f.destino, f.mensagem);
           await db

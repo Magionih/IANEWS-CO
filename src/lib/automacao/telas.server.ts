@@ -30,10 +30,10 @@ export type Tela =
   | { tipo: "frase"; frase: string; quem: string; cargo: string | null; foto: string | null }
   | { tipo: "final"; titulo: string; texto: string; collabs: string[] };
 
-type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 600 | 700; style: "normal" };
+export type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 600 | 700; style: "normal" };
 let fontsCache: Font[] | null = null;
 
-async function fonts(): Promise<Font[]> {
+export async function fonts(): Promise<Font[]> {
   if (fontsCache) return fontsCache;
   const load = async (file: string, name: string, weight: Font["weight"]): Promise<Font> => {
     // Localmente, lê do disco; em produção, busca no próprio site (public/fonts).
@@ -64,11 +64,11 @@ async function fonts(): Promise<Font[]> {
 }
 
 // Árvore no formato que o satori aceita (objetos {type, props}), sem JSX para ficar fora do React.
-type Node = {
+export type Node = {
   type: string;
   props: Record<string, unknown> & { children?: Node | Node[] | string | null };
 };
-const el = (
+export const el = (
   type: string,
   props: Record<string, unknown>,
   ...children: (Node | string | null | false)[]
@@ -82,11 +82,11 @@ const el = (
         : (children.filter(Boolean) as Node[]),
   },
 });
-const col = (style: Record<string, unknown>, ...children: (Node | string | null | false)[]) =>
+export const col = (style: Record<string, unknown>, ...children: (Node | string | null | false)[]) =>
   el("div", { style: { display: "flex", flexDirection: "column", ...style } }, ...children);
-const row = (style: Record<string, unknown>, ...children: (Node | string | null | false)[]) =>
+export const row = (style: Record<string, unknown>, ...children: (Node | string | null | false)[]) =>
   el("div", { style: { display: "flex", flexDirection: "row", ...style } }, ...children);
-const txt = (s: string, style: Record<string, unknown>) =>
+export const txt = (s: string, style: Record<string, unknown>) =>
   el("div", { style: { display: "flex", ...style } }, s);
 
 function logo(h = 44) {
@@ -414,7 +414,16 @@ function arvore(tela: Tela): Node {
   }
 }
 
+/** Troca símbolos que as fontes da marca não têm (saíam como quadrado na tela). */
+function semSimbolosFaltando<T>(v: T): T {
+  if (typeof v === "string") return v.replace(/\s*[→⟶➜➔]\s*/g, " › ").replace(/[←⟵]/g, "‹") as T;
+  if (Array.isArray(v)) return v.map(semSimbolosFaltando) as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "foto" ? x : semSimbolosFaltando(x)])) as T;
+  return v;
+}
+
 export async function renderTelaPng(tela: Tela): Promise<Buffer> {
+  tela = semSimbolosFaltando(tela);
   const [{ default: satori }, { Resvg }] = await Promise.all([
     import("satori"),
     import("@resvg/resvg-js"),

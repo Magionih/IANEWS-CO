@@ -97,6 +97,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "google-site-verification",
         content: "GksoToN9kvrTUh3RAFnEofLqCJ9BjNoq_MexBio_qu8",
       },
+      // Verificação do domínio na Meta (Gerenciador de Negócios > Segurança da marca > Domínios):
+      // o código vai na variável VITE_META_DOMAIN_VERIFICATION da Vercel (vale no próximo deploy).
+      ...(import.meta.env.VITE_META_DOMAIN_VERIFICATION
+        ? [{ name: "facebook-domain-verification", content: String(import.meta.env.VITE_META_DOMAIN_VERIFICATION) }]
+        : []),
       { name: "theme-color", content: "#000000" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "IA News" },

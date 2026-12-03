@@ -54,6 +54,13 @@ async function handle(request: Request) {
   if (a.arquivo) {
     const chave = String(a.arquivo).startsWith("contrato:") ? "contrato" : String(a.arquivo);
     if (chave === "contrato") return devolver("o PDF do contrato vai junto: envie pelo celular (imprima em Fechamento).");
+  }
+  if (a.arquivo && /^https:\/\//.test(String(a.arquivo))) {
+    // Arquivo já público (ex.: PDF da prévia): vai direto, com o nome do próprio arquivo
+    const url = String(a.arquivo);
+    doc = { url, nome: decodeURIComponent(url.split("/").pop() ?? "IA News.pdf").replace(/-/g, " ").replace(/^Previa /, "Prévia ") };
+  } else if (a.arquivo) {
+    const chave = String(a.arquivo).startsWith("contrato:") ? "contrato" : String(a.arquivo);
     const { data: cfg } = await db.from("auto_config").select("valor").eq("chave", "whatsapp_arquivos").maybeSingle();
     const item = (cfg?.valor as Record<string, { caminho?: string; nome?: string }> | null)?.[chave];
     if (!item?.caminho) return devolver(`o arquivo "${chave}" não está ligado ao WhatsApp oficial. Envie pelo celular.`);
