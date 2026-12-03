@@ -54,7 +54,7 @@ textarea.fn-input{height:auto;min-height:150px;padding:12px 14px;line-height:1.5
 .fn-steps li.on i,.fn-steps li.done i{background:var(--p-blue)}
 .fn-steps span{font-size:12.5px;color:var(--p-ink-3)}
 .fn-steps li.on span{color:var(--p-blue);font-weight:800}
-.fn-bar{position:sticky;bottom:0;z-index:15;background:#fff;border-top:1px solid var(--p-rule,#E6E9EE);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+.fn-bar{position:sticky;bottom:var(--consent-h,0px);z-index:15;background:#fff;border-top:1px solid var(--p-rule,#E6E9EE);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
 .fn-bar .fn-col{display:grid;gap:8px}
 .fn-acts{display:grid;grid-template-columns:auto 1fr;gap:10px}
 .fn-acts.um{grid-template-columns:1fr}
