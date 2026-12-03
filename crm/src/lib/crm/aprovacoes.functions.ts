@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import { checar, requireCrmAccess, texto, uuidObrigatorio } from "./access";
+import { checar, exigirAdmin, requireCrmAccess, texto, uuidObrigatorio } from "./access";
 
 /* Fila de aprovação dos agentes comerciais: tudo que um agente propõe (resposta a lead,
    follow-up, pós-venda) passa pela Renata antes de ir para o cliente. Aprovar = a Renata envia
@@ -30,8 +30,12 @@ export type AcaoProposta = {
   janela_whatsapp: boolean;
 };
 
+export type ModoOperacao = "desligada" | "teste" | "ativa";
+
 export type PainelAprovacoes = {
   whatsappOficial: boolean;
+  /** Chave geral: antes da ativação oficial, os agentes só trabalham para os contatos de teste. */
+  operacao: { modo: ModoOperacao; contatosTeste: number; isAdmin: boolean };
   pendentes: AcaoProposta[];
   resumo: { pendentes: number; enviadasHoje: number; descartadasHoje: number; comBloqueio: number };
 };
@@ -67,6 +71,15 @@ export const painelAprovacoes = createServerFn({ method: "GET" })
 
     const { data: wa } = await db.from("crm_integracoes").select("ativo").eq("nome", "whatsapp_oficial").maybeSingle();
     const whatsappOficial = !!wa?.ativo;
+    const cfg = checar(
+      await db.from("auto_config").select("chave, valor").in("chave", ["operacao_comercial", "teste_pessoas"]),
+    ) as { chave: string; valor: unknown }[];
+    const modoCfg = cfg.find((c) => c.chave === "operacao_comercial")?.valor;
+    const operacao = {
+      modo: (modoCfg === "ativa" || modoCfg === "desligada" ? modoCfg : "teste") as ModoOperacao,
+      contatosTeste: ((cfg.find((c) => c.chave === "teste_pessoas")?.valor as unknown[] | null) ?? []).length,
+      isAdmin: context.isAdmin,
+    };
     const pessoasWa = [...new Set(acoes.filter((a) => a.canal === "whatsapp" && a.pessoa_id).map((a) => a.pessoa_id))] as string[];
     const janela = new Set<string>();
     if (whatsappOficial && pessoasWa.length) {
@@ -96,6 +109,7 @@ export const painelAprovacoes = createServerFn({ method: "GET" })
     }));
     return {
       whatsappOficial,
+      operacao,
       pendentes,
       resumo: {
         pendentes: pendentes.length,
@@ -142,4 +156,23 @@ export const enviarPeloWhatsapp = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     checar(await context.db.rpc("crm_acao_aprovar", { p_id: data.id, p_mensagens: data.mensagens }));
     return { ok: true };
+  });
+
+/** Liga, põe em teste ou desliga a operação comercial (só o administrador). */
+export const salvarOperacao = createServerFn({ method: "POST" })
+  .middleware([requireCrmAccess])
+  .inputValidator((input: { modo: ModoOperacao }) => {
+    if (!["desligada", "teste", "ativa"].includes(input?.modo)) throw new Error("Modo inválido.");
+    return { modo: input.modo };
+  })
+  .handler(async ({ data, context }) => {
+    exigirAdmin(context.isAdmin);
+    checar(
+      await context.db
+        .from("auto_config")
+        .update({ valor: data.modo, updated_at: new Date().toISOString() })
+        .eq("chave", "operacao_comercial")
+        .select("chave"),
+    );
+    return { ok: true, modo: data.modo };
   });

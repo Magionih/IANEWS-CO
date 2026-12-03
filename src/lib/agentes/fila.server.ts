@@ -40,6 +40,23 @@ function destino(canal: string | null, c: { whatsapp?: string | null; instagram?
   return null;
 }
 
+/* Chave geral da operação comercial (auto_config.operacao_comercial):
+   - "teste": os agentes só trabalham para os contatos de teste (auto_config.teste_pessoas); ninguém mais
+     recebe proposta nem mensagem;
+   - "ativa": todos os leads, como combinado (sempre com aprovação humana);
+   - "desligada": nenhum agente roda.
+   Só o Henrique muda, em Aprovações. */
+export type ModoOperacao = "desligada" | "teste" | "ativa";
+
+export async function operacaoComercial(d: Db): Promise<{ modo: ModoOperacao; permite: (pessoaId: string | null | undefined) => boolean }> {
+  const { data } = await d.from("auto_config").select("chave, valor").in("chave", ["operacao_comercial", "teste_pessoas"]);
+  const rows = (data ?? []) as { chave: string; valor: unknown }[];
+  const v = rows.find((r) => r.chave === "operacao_comercial")?.valor;
+  const modo: ModoOperacao = v === "ativa" || v === "desligada" ? v : "teste";
+  const teste = new Set(((rows.find((r) => r.chave === "teste_pessoas")?.valor as string[] | null) ?? []).map(String));
+  return { modo, permite: (id) => modo === "ativa" || (modo === "teste" && !!id && teste.has(id)) };
+}
+
 async function gravar(d: Db, linha: Record<string, unknown>): Promise<boolean> {
   const { error } = await d.from("crm_acoes_propostas").insert(linha);
   if (error) {
@@ -124,6 +141,8 @@ const LIMITE_DIA: Record<string, number> = { whatsapp: 30, instagram: 14, email:
 
 export async function agenteFollowup(opts: { lote?: number } = {}) {
   const d = await db();
+  const op = await operacaoComercial(d);
+  if (op.modo === "desligada") return { propostos: 0, pulados: 0, candidatos: 0, desligada: true };
   const lote = Math.min(Math.max(opts.lote ?? 6, 1), 15);
 
   // Quantos toques já foram propostos hoje por canal (respeita os limites diários)
@@ -152,6 +171,7 @@ export async function agenteFollowup(opts: { lote?: number } = {}) {
 
   const resultado = { propostos: 0, pulados: 0, candidatos: (data ?? []).length };
   for (const c of (data ?? []) as Candidato[]) {
+    if (!op.permite(c.pessoa_id)) continue;
     if (resultado.propostos >= lote) break;
     const canal = c.canal ?? "whatsapp";
     if ((usados[canal] ?? 0) >= (LIMITE_DIA[canal] ?? 20)) {
@@ -254,6 +274,8 @@ Se não tiver certeza, confiança baixa e precisa_humano.`;
 
 export async function agenteCopiloto(opts: { lote?: number } = {}) {
   const d = await db();
+  const op = await operacaoComercial(d);
+  if (op.modo === "desligada") return { propostos: 0, humano: 0, desligada: true };
   const lote = Math.min(Math.max(opts.lote ?? 5, 1), 10);
   const { data, error } = await d.rpc("agente_copiloto_pendentes", { p_limite: lote });
   if (error) throw new Error(error.message);
@@ -262,6 +284,7 @@ export async function agenteCopiloto(opts: { lote?: number } = {}) {
 
   const resultado: { propostos: number; humano: number; ia_falhou?: number } = { propostos: 0, humano: 0 };
   for (const p of (data ?? []) as Pendente[]) {
+    if (!op.permite(p.pessoa_id)) continue;
     const nome = primeiroNome(p.nome);
     const agora = new Date();
     const hist = await conversa(d, p.pessoa_id, 30);
@@ -352,11 +375,14 @@ const TIPO_POSVENDA: Partial<Record<CodigoScript, string>> = {
 
 export async function agentePosvenda(opts: { lote?: number } = {}) {
   const d = await db();
+  const op = await operacaoComercial(d);
+  if (op.modo === "desligada") return { propostos: 0, desligada: true };
   const lote = Math.min(Math.max(opts.lote ?? 8, 1), 20);
   const { data, error } = await d.rpc("agente_posvenda_do_dia");
   if (error) throw new Error(error.message);
   const resultado = { propostos: 0 };
   for (const p of ((data ?? []) as PosVenda[]).filter((x) => x.toque)) {
+    if (!op.permite(p.pessoa_id)) continue;
     if (resultado.propostos >= lote) break;
     const codigo = p.toque as CodigoScript;
     const script = SCRIPTS[codigo];
@@ -514,6 +540,8 @@ export function varsProspeccao(c: Pick<CandidatoProspeccao, "nome" | "empresa" |
 
 export async function agenteProspeccao(opts: { lote?: number } = {}) {
   const d = await db();
+  const op = await operacaoComercial(d);
+  if (op.modo === "desligada") return { propostos: 0, pulados: 0, candidatos: 0, sem_contato: 0, desligada: true };
   const lote = Math.min(Math.max(opts.lote ?? 6, 1), 20);
   const hojeIso = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
   const { data: hoje } = await d
@@ -529,6 +557,7 @@ export async function agenteProspeccao(opts: { lote?: number } = {}) {
   const resultado = { propostos: 0, pulados: 0, candidatos: (data ?? []).length, sem_contato: 0 };
 
   for (const c of (data ?? []) as CandidatoProspeccao[]) {
+    if (!op.permite(c.pessoa_id)) continue;
     if (resultado.propostos >= lote) break;
     const canal = canalProspeccao(c);
     if (!canal) {
