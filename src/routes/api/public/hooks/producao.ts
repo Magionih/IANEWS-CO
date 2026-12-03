@@ -75,14 +75,20 @@ async function gravarPreviaPdf(db: any, producaoId: string): Promise<string> {
 
 const SITE = process.env.NEWSLETTER_SITE_URL?.trim() || "https://ianewsbr.com";
 
+/* Fotos do briefing → JPG público. O logo (PNG/SVG com transparência ou com "logo" no nome) não vira
+   foto: em JPG o fundo transparente fica preto e a capa saía com o logo apagado. A capa usa a primeira
+   foto vertical (as telas são 1080x1350); as outras seguem a ordem enviada. */
 async function copiarFotos(db: any, producaoId: string, paths: string[]): Promise<string[]> {
-  const urls: string[] = [];
-  for (const [i, path] of paths.slice(0, 5).entries()) {
+  const fotos: { url: string; vertical: boolean }[] = [];
+  for (const [i, path] of paths.slice(0, 6).entries()) {
     try {
       const { data, error } = await db.storage.from("briefings").download(path);
       if (error || !data) continue;
       const { default: sharp } = await import("sharp");
-      const jpg = await sharp(Buffer.from(await data.arrayBuffer()))
+      const bruto = Buffer.from(await data.arrayBuffer());
+      const meta = await sharp(bruto).metadata();
+      if (/logo/i.test(path) || meta.format === "svg" || (meta.hasAlpha && (await temTransparencia(sharp, bruto)))) continue;
+      const jpg = await sharp(bruto)
         .rotate()
         .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
         .jpeg({ quality: 86 })
@@ -92,12 +98,27 @@ async function copiarFotos(db: any, producaoId: string, paths: string[]): Promis
         .from("producoes")
         .upload(dest, jpg, { contentType: "image/jpeg", upsert: true });
       if (e2) continue;
-      urls.push(db.storage.from("producoes").getPublicUrl(dest).data.publicUrl);
+      const largura = (meta.orientation ?? 1) >= 5 ? meta.height : meta.width;
+      const altura = (meta.orientation ?? 1) >= 5 ? meta.width : meta.height;
+      fotos.push({
+        url: db.storage.from("producoes").getPublicUrl(dest).data.publicUrl,
+        vertical: (altura ?? 0) > (largura ?? 0),
+      });
     } catch {
       /* foto com problema não derruba a produção */
     }
   }
-  return urls;
+  const capa = fotos.findIndex((f) => f.vertical);
+  if (capa > 0) fotos.unshift(...fotos.splice(capa, 1));
+  return fotos.slice(0, 5).map((f) => f.url);
+}
+
+/** Imagem com canal alfa que de fato usa transparência (mais de 2% dos pixels). */
+async function temTransparencia(sharp: any, bruto: Buffer): Promise<boolean> {
+  const { data, info } = await sharp(bruto).resize({ width: 200, height: 200, fit: "inside" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let transparentes = 0;
+  for (let k = info.channels - 1; k < data.length; k += info.channels) if (data[k] < 250) transparentes++;
+  return transparentes / (info.width * info.height) > 0.02;
 }
 
 async function handle(request: Request) {
