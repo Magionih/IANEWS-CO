@@ -6,7 +6,8 @@ const SITE_URL = "https://ianewsbr.com";
 const COMERCIAL = "comercial@ianewsbr.com";
 /** Leads importados da prospecção por e-mail: recebem o convite em lotes diários e só então a newsletter. */
 const PROSPECT_SOURCE = "prospeccao_convite_0312";
-const PROSPECT_PER_DAY = 120;
+/** Convites por execução: o pg_cron chama 4 vezes por dia (7h, 9h, 11h e 14h) = 200/dia. */
+const PROSPECT_PER_RUN = 50;
 const isProspect = (source: string | null) => source === PROSPECT_SOURCE;
 
 export const confirmUrlFor = (token: string) => `${SITE_URL}/confirmar?t=${token}`;
@@ -65,7 +66,7 @@ export async function sendWelcomeEmail(lead: LeadRow) {
     const result = await sendTemplateEmail("lead-welcome", lead.email, {
       idempotencyKey: `lead-welcome-${lead.id}`,
       replyTo: prospect ? COMERCIAL : undefined,
-      from: prospect ? `Henrique Magioni · IA News <${COMERCIAL}>` : undefined,
+      from: prospect ? `Renata, assistente · IA News <${COMERCIAL}>` : undefined,
       templateData: {
         name: prospect ? undefined : (lead.full_name?.split(" ")[0] ?? undefined),
         origin: prospect ? "prospeccao" : (lead.source ?? undefined),
@@ -96,7 +97,10 @@ export async function sendWelcomeEmail(lead: LeadRow) {
  *  - envia boas-vindas para leads que ainda não receberam;
  *  - envia lembrete para quem não confirmou após `reminderAfterHours`.
  */
-export async function runLeadFollowUp(options: { reminderAfterHours?: number } = {}) {
+export async function runLeadFollowUp(
+  options: { reminderAfterHours?: number; convites?: number } = {},
+) {
+  const convitesLimite = Math.min(Math.max(options.convites ?? PROSPECT_PER_RUN, 0), 200);
   const reminderAfterHours = options.reminderAfterHours ?? 24;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -123,7 +127,7 @@ export async function runLeadFollowUp(options: { reminderAfterHours?: number } =
     .is("unsubscribed_at", null)
     .eq("source", PROSPECT_SOURCE)
     .order("created_at", { ascending: true })
-    .limit(PROSPECT_PER_DAY);
+    .limit(convitesLimite);
 
   let convites = 0;
   for (const lead of (pendingProspects ?? []) as LeadRow[]) {

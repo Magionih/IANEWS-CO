@@ -11,10 +11,13 @@ async function handle(request: Request) {
         skipped: "Envio de e-mails desligado (NEWSLETTER_ENABLED).",
       });
     }
-    const body = await readJson<{ reminderAfterHours: number }>(request);
+    const body = await readJson<{ reminderAfterHours: number; convites: number }>(request);
     const { runLeadFollowUp } = await import("@/lib/lead-funnel.server");
     return Response.json(
-      await runLeadFollowUp({ reminderAfterHours: body.reminderAfterHours ?? 24 }),
+      await runLeadFollowUp({
+        reminderAfterHours: body.reminderAfterHours ?? 24,
+        convites: body.convites,
+      }),
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
