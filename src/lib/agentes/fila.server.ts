@@ -101,6 +101,25 @@ export function escolherToque(c: Pick<Candidato, "etapa_oficial" | "toques" | "d
   }
 }
 
+const DIAS_SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+
+/** Prazo de pagamento do contrato enviado (FE-03), ex.: "segunda-feira (07/12)". */
+async function prazoContrato(d: Db, negocioId: string): Promise<string | null> {
+  const { data } = await d
+    .from("crm_contratos")
+    .select("vence_em")
+    .eq("negocio_id", negocioId)
+    .in("status", ["enviado", "assinado"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const v = data?.vence_em as string | undefined;
+  if (!v) return null;
+  const [a, m, dia] = v.split("-").map(Number);
+  const dt = new Date(Date.UTC(a, m - 1, dia, 12));
+  return `${DIAS_SEMANA[dt.getUTCDay()]} (${String(dia).padStart(2, "0")}/${String(m).padStart(2, "0")})`;
+}
+
 const LIMITE_DIA: Record<string, number> = { whatsapp: 30, instagram: 14, email: 20 };
 
 export async function agenteFollowup(opts: { lote?: number } = {}) {
@@ -155,7 +174,7 @@ export async function agenteFollowup(opts: { lote?: number } = {}) {
       script,
       categoria: c.categoria,
       conversa: await conversa(d, c.pessoa_id),
-      vars: { nome, empresa: c.empresa, link_materia: linkRecente },
+      vars: { nome, empresa: c.empresa, link_materia: linkRecente, prazo: codigo === "FE-03" ? await prazoContrato(d, c.negocio_id) : null },
     });
     const ok = await gravar(d, {
       agente: "followup",
