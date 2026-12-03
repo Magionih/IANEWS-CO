@@ -274,6 +274,8 @@ function LinhaNota({ n }: { n: NotaFiscal }) {
   const { executar, ocupado } = useAcao();
   const marcar = useServerFn(marcarNotaFiscal);
   const [numero, setNumero] = useState("");
+  const [chave, setChave] = useState("");
+  const { isAdmin } = useCrm();
   const t = n.tomador;
   const tomador = [
     t.nome,
@@ -302,10 +304,15 @@ function LinhaNota({ n }: { n: NotaFiscal }) {
         <Button size="sm" variant="outline" onClick={() => copiar(texto, "Dados da nota copiados.")}>
           <Copy className="h-4 w-4" /> Dados
         </Button>
-        {n.status === "a_emitir" && (
+        {n.status === "a_emitir" && isAdmin && (
           <>
-            <Input className="h-9 w-28" placeholder="Nº da nota" value={numero} onChange={(e) => setNumero(e.target.value)} />
-            <Button size="sm" disabled={ocupado || !numero.trim()} onClick={() => executar(() => marcar({ data: { id: n.id, status: "emitida", numero } }), "Nota registrada.")}>
+            <Input className="h-9 w-24" placeholder="Nº da nota" value={numero} onChange={(e) => setNumero(e.target.value)} />
+            <Input className="h-9 w-44" placeholder="Chave de acesso (opcional)" value={chave} onChange={(e) => setChave(e.target.value)} />
+            <Button
+              size="sm"
+              disabled={ocupado || !numero.trim()}
+              onClick={() => executar(() => marcar({ data: { id: n.id, status: "emitida", numero, chave } }), "Nota registrada no Financeiro.")}
+            >
               Emitida
             </Button>
           </>
