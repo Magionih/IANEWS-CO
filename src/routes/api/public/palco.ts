@@ -14,10 +14,10 @@ import { rateLimited } from "@/lib/rate-limit.server";
    por IP ou e-mail, não duplica quem já está na lista e grava em palco_inscricoes. Um gatilho no banco leva a
    pessoa para o CRM (funil "Palco IA News Online · 16/12", etapa Na lista) com perfil e papel. */
 
-const NOTIFY_TO = ["ianewscomercial@gmail.com"];
+const NOTIFY_TO = ["comercial@ianewsbr.com"];
 const LIMIT_PER_HOUR = 3;
 const FAIL =
-  "Não conseguimos guardar sua inscrição agora. Tente de novo ou escreva para ianewscomercial@gmail.com.";
+  "Não conseguimos guardar sua inscrição agora. Tente de novo ou escreva para comercial@ianewsbr.com.";
 
 const str = (v: unknown, max = 1000) => (typeof v === "string" ? v.slice(0, max) : "");
 const optional = (v: unknown, max = 300) => {
@@ -206,7 +206,7 @@ export const Route = createFileRoute("/api/public/palco")({
                 nome: row.nome,
                 checkout: checkoutUrl(criado.id, criado.checkout_token),
               },
-              replyTo: "ianewscomercial@gmail.com",
+              replyTo: "comercial@ianewsbr.com",
             }),
           ]);
         } catch (err) {

@@ -101,7 +101,7 @@ export const submitContactMessage = createServerFn({ method: "POST" })
     // Aviso para o administrador (não bloqueia o envio do formulário).
     try {
       const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-      await sendTemplateEmail("contact-notification", "magionih@gmail.com", { templateData: row, replyTo: email });
+      await sendTemplateEmail("contact-notification", "comercial@ianewsbr.com", { templateData: row, replyTo: email });
     } catch (err) {
       console.error("[contact] notify failed", err instanceof Error ? err.message : err);
     }

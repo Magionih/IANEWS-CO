@@ -21,7 +21,7 @@ async function handle(request: Request) {
     const corpo = {
       name: "IA News · Palco",
       url: URL_WEBHOOK,
-      email: "ianewscomercial@gmail.com",
+      email: "comercial@ianewsbr.com",
       enabled: true,
       interrupted: false,
       apiVersion: 3,

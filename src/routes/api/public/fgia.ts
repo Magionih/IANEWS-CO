@@ -143,7 +143,7 @@ export const Route = createFileRoute("/api/public/fgia")({
 
           try {
             const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-            await sendTemplateEmail("contact-notification", "magionih@gmail.com", {
+            await sendTemplateEmail("contact-notification", "comercial@ianewsbr.com", {
               templateData: {
                 kind: cfg.rotulo,
                 full_name: clean.nome,

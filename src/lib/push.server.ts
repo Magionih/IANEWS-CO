@@ -31,7 +31,7 @@ export async function sendPushToAll(input: {
 }) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const keys = await loadKeys();
-  const contact = process.env["VAPID_CONTACT_EMAIL"] ?? "contato@ianewsbr.com";
+  const contact = process.env["VAPID_CONTACT_EMAIL"] ?? "comercial@ianewsbr.com";
 
   const { data } = await supabaseAdmin
     .from("push_subscriptions")

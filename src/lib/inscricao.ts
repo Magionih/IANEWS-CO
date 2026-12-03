@@ -5,7 +5,7 @@
 import { maskPhone, normalizeInstagram, normalizeUrl, phoneDigits } from "@/lib/pauta-validate";
 
 export const CANAL_URL = "https://chat.whatsapp.com/Is5edILjICj0D2MMHUmGbL";
-export const CONTATO = "ianewscomercial@gmail.com";
+export const CONTATO = "comercial@ianewsbr.com";
 
 /** Aula ao vivo em cartaz. Os lembretes do CRM leem a mesma data em auto_config (chave aula_atual). */
 export const AULA = {

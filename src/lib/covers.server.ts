@@ -166,7 +166,7 @@ export async function findPageImage(pageUrl: string): Promise<string | null> {
 }
 
 // Wikimedia exige um User-Agent identificado e limita o ritmo de downloads.
-const WIKI_UA = "IANewsCoverBot/1.0 (https://ianewsbr.com/contato; magionih@gmail.com)";
+const WIKI_UA = "IANewsCoverBot/1.0 (https://ianewsbr.com/contato; comercial@ianewsbr.com)";
 let lastWiki = 0;
 
 async function download(imageUrl: string, referer?: string) {

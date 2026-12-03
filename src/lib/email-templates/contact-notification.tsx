@@ -52,6 +52,6 @@ export const template = {
   component: Email,
   subject: (d: Record<string, any>) => `[IANews] ${KIND[d.kind] ?? 'Contato'}: ${d.full_name ?? 'nova mensagem'}`,
   displayName: 'Aviso de formulário para o administrador',
-  to: 'magionih@gmail.com',
+  to: 'comercial@ianewsbr.com',
   previewData: { kind: 'empresas', full_name: 'Ana Souza', email: 'ana@exemplo.com', message: 'Olá!' },
 } satisfies TemplateEntry

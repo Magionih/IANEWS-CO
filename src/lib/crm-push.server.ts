@@ -132,7 +132,7 @@ export async function entregarAvisosCrm() {
   const roles = (papeis ?? []) as { user_id: string; role: string }[];
   const admins = new Set(roles.filter((r) => r.role === "admin").map((r) => r.user_id));
   const equipe = new Set(roles.map((r) => r.user_id));
-  const contato = process.env["VAPID_CONTACT_EMAIL"] ?? "contato@ianewsbr.com";
+  const contato = process.env["VAPID_CONTACT_EMAIL"] ?? "comercial@ianewsbr.com";
 
   let entregues = 0;
   const mortas = new Set<string>();

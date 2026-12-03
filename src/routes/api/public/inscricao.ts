@@ -16,10 +16,10 @@ import { rateLimited } from "@/lib/rate-limit.server";
    limita 5 envios por hora por IP ou e-mail e grava em site_inscricoes. Um gatilho no banco leva a pessoa (e os
    indicados) ao CRM. GET ?horarios=conselho devolve os horários livres da conversa de 15 minutos. */
 
-const AVISO_PARA = ["ianewscomercial@gmail.com"];
+const AVISO_PARA = ["comercial@ianewsbr.com"];
 const LIMITE_HORA = 5;
 const FALHA =
-  "Não conseguimos guardar seu envio agora. Tente de novo ou escreva para ianewscomercial@gmail.com.";
+  "Não conseguimos guardar seu envio agora. Tente de novo ou escreva para comercial@ianewsbr.com.";
 const TIPOS: Tipo[] = ["lista100", "indicacao", "aula", "conselho", "projeto"];
 /** Um envio por e-mail nestes tipos; os outros (indicação, projeto) podem se repetir. */
 const UNICO: Tipo[] = ["lista100", "aula", "conselho"];
@@ -187,7 +187,7 @@ export const Route = createFileRoute("/api/public/inscricao")({
                 agendado_em: null,
                 indicados: limpa.indicados.length,
               },
-              replyTo: "ianewscomercial@gmail.com",
+              replyTo: "comercial@ianewsbr.com",
             });
           } catch (err) {
             console.error("[inscricao] e-mail", err instanceof Error ? err.message : err);
@@ -373,7 +373,7 @@ export const Route = createFileRoute("/api/public/inscricao")({
                 agendado_em: agendado,
                 indicados: limpa.indicados.length,
               },
-              replyTo: "ianewscomercial@gmail.com",
+              replyTo: "comercial@ianewsbr.com",
             }),
           ]);
         } catch (err) {
