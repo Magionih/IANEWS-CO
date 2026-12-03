@@ -21,7 +21,7 @@ import { rateLimited } from "@/lib/rate-limit.server";
    Revalida tudo, descarta robôs (campo isca) e limita envios por hora por IP ou e-mail. */
 
 
-const NOTIFY_TO = ["ianewscomercial@gmail.com"];
+const NOTIFY_TO = ["comercial@ianewsbr.com"];
 const LIMIT_PER_HOUR = 3;
 
 const str = (v: unknown, max = 1000) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -192,7 +192,7 @@ export const Route = createFileRoute("/api/public/pauta")({
             {
               ok: false,
               error:
-                "Recebemos várias pautas suas na última hora. Tente de novo mais tarde ou escreva para ianewscomercial@gmail.com.",
+                "Recebemos várias pautas suas na última hora. Tente de novo mais tarde ou escreva para comercial@ianewsbr.com.",
             },
             { status: 429 },
           );
@@ -246,7 +246,7 @@ export const Route = createFileRoute("/api/public/pauta")({
             {
               ok: false,
               error:
-                "Não conseguimos enviar agora. Tente de novo ou escreva para ianewscomercial@gmail.com.",
+                "Não conseguimos enviar agora. Tente de novo ou escreva para comercial@ianewsbr.com.",
             },
             { status: 500 },
           );
@@ -265,7 +265,7 @@ export const Route = createFileRoute("/api/public/pauta")({
             row.email &&
               sendTemplateEmail("pauta-confirmation", row.email, {
                 templateData: { nome: row.nome, empresa: row.empresa },
-              replyTo: "ianewscomercial@gmail.com",
+              replyTo: "comercial@ianewsbr.com",
             }),
           ]);
         } catch (err) {

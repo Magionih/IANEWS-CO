@@ -461,7 +461,7 @@ async function inscreverAula(db: any, c: Conversa, email: string, w: string) {
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     await sendTemplateEmail("inscricao-confirmation", row.email, {
       templateData: { tipo: "aula", nome: row.nome },
-      replyTo: "ianewscomercial@gmail.com",
+      replyTo: "comercial@ianewsbr.com",
     });
   } catch {
     /* e-mail é bônus; a inscrição já está no CRM */
