@@ -59,8 +59,9 @@ alter table public.auto_pagamentos add column if not exists contrato_id uuid ref
 alter table public.auto_pagamentos add column if not exists tipo_link text;
 create index if not exists auto_pagamentos_contrato_idx on public.auto_pagamentos (contrato_id);
 
--- 2. Notas fiscais a emitir ----------------------------------------------------------------------
-create table if not exists public.crm_notas_fiscais (
+-- 2. Notas fiscais a emitir (fila). A nota emitida continua sendo registrada em crm_notas_fiscais,
+--    a tabela do Financeiro, quando o Henrique informa o número no CRM.
+create table if not exists public.crm_notas_a_emitir (
   id uuid primary key default gen_random_uuid(),
   negocio_id uuid references public.crm_negocios(id) on delete set null,
   contrato_id uuid references public.crm_contratos(id) on delete set null,
@@ -72,23 +73,24 @@ create table if not exists public.crm_notas_fiscais (
   aliquota numeric(5, 2) not null default 6,
   status text not null default 'a_emitir' check (status in ('a_emitir', 'emitida', 'enviada', 'cancelada')),
   numero text,
+  nota_fiscal_id uuid references public.crm_notas_fiscais(id) on delete set null,
   pdf_url text,
   emitida_em timestamptz,
   enviada_em timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-alter table public.crm_notas_fiscais enable row level security;
-drop policy if exists crm_nf_ler on public.crm_notas_fiscais;
-drop policy if exists crm_nf_editar on public.crm_notas_fiscais;
-create policy crm_nf_ler on public.crm_notas_fiscais for select using ((select public.crm_tem_acesso()));
-create policy crm_nf_editar on public.crm_notas_fiscais for update using ((select public.crm_tem_acesso()));
+alter table public.crm_notas_a_emitir enable row level security;
+drop policy if exists crm_nf_ler on public.crm_notas_a_emitir;
+drop policy if exists crm_nf_editar on public.crm_notas_a_emitir;
+create policy crm_nf_ler on public.crm_notas_a_emitir for select using ((select public.crm_tem_acesso()));
+create policy crm_nf_editar on public.crm_notas_a_emitir for update using ((select public.crm_tem_acesso()));
 
 drop trigger if exists crm_contratos_upd on public.crm_contratos;
 create trigger crm_contratos_upd before update on public.crm_contratos
   for each row execute function public.crm_tocar_updated_at();
-drop trigger if exists crm_notas_fiscais_upd on public.crm_notas_fiscais;
-create trigger crm_notas_fiscais_upd before update on public.crm_notas_fiscais
+drop trigger if exists crm_notas_a_emitir_upd on public.crm_notas_a_emitir;
+create trigger crm_notas_a_emitir_upd before update on public.crm_notas_a_emitir
   for each row execute function public.crm_tocar_updated_at();
 
 -- 3. Dias úteis (sábado e domingo fora) -------------------------------------------------------------
@@ -257,7 +259,7 @@ begin
     end if;
 
     -- Nota fiscal a emitir (serviço de publicidade, Simples Nacional 6%)
-    insert into crm_notas_fiscais (negocio_id, contrato_id, pagamento_id, tomador, valor, forma, descricao)
+    insert into crm_notas_a_emitir (negocio_id, contrato_id, pagamento_id, tomador, valor, forma, descricao)
     values (new.negocio_id, new.contrato_id, new.id,
             coalesce(c.dados, '{}'::jsonb) - 'conteudo' - 'condicoes_especiais',
             new.valor, new.forma,
@@ -295,5 +297,5 @@ end $$;
 -- 8. Tempo real no CRM -----------------------------------------------------------------------------
 do $$ begin
   begin alter publication supabase_realtime add table public.crm_contratos; exception when duplicate_object then null; end;
-  begin alter publication supabase_realtime add table public.crm_notas_fiscais; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.crm_notas_a_emitir; exception when duplicate_object then null; end;
 end $$;

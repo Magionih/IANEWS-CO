@@ -86,7 +86,7 @@ export const painelFechamento = createServerFn({ method: "GET" })
     const desde = new Date(Date.now() - 120 * 86400_000).toISOString();
     const [contratos, notas, negocios] = await Promise.all([
       db.from("crm_contratos").select("*").gte("created_at", desde).order("created_at", { ascending: false }).limit(150),
-      db.from("crm_notas_fiscais").select("*").neq("status", "cancelada").order("created_at", { ascending: false }).limit(100),
+      db.from("crm_notas_a_emitir").select("*").neq("status", "cancelada").order("created_at", { ascending: false }).limit(100),
       db
         .from("crm_negocios")
         .select("id, titulo, etapa_oficial, categoria, pessoa_id, empresa_id, valor_proposto")
@@ -351,24 +351,57 @@ export const mudarStatusContrato = createServerFn({ method: "POST" })
 
 export const marcarNotaFiscal = createServerFn({ method: "POST" })
   .middleware([requireCrmAccess])
-  .inputValidator((input: { id: string; status: "emitida" | "enviada" | "cancelada"; numero?: string | null }) => {
+  .inputValidator((input: { id: string; status: "emitida" | "enviada" | "cancelada"; numero?: string | null; chave?: string | null }) => {
     if (!["emitida", "enviada", "cancelada"].includes(input?.status)) throw new Error("Status inválido.");
-    return { id: uuidObrigatorio(input?.id, "a nota"), status: input.status, numero: texto(input?.numero, 40) };
+    const chave = String(input?.chave ?? "").replace(/\D+/g, "");
+    if (chave && chave.length !== 50 && chave.length !== 44) throw new Error("A chave de acesso da NFS-e tem 50 dígitos.");
+    return { id: uuidObrigatorio(input?.id, "a nota"), status: input.status, numero: texto(input?.numero, 40), chave: chave || null };
   })
   .handler(async ({ data, context }) => {
+    const { db } = context;
     const agora = new Date().toISOString();
+    const nota = checar(
+      await db.from("crm_notas_a_emitir").select("id, negocio_id, tomador, valor, status, nota_fiscal_id").eq("id", data.id).maybeSingle(),
+    ) as { id: string; negocio_id: string | null; tomador: Partial<DadosContrato>; valor: number; status: string; nota_fiscal_id: string | null } | null;
+    if (!nota) throw new Error("Nota não encontrada.");
     const mud: Record<string, unknown> = { status: data.status };
+
     if (data.status === "emitida") {
+      // A nota emitida entra no registro do Financeiro (crm_notas_fiscais, só admin)
+      if (!context.isAdmin) throw new Error("Só o Henrique (admin) registra a nota emitida.");
       if (!data.numero) throw new Error("Informe o número da nota.");
+      let empresaId: string | null = null;
+      if (nota.negocio_id) {
+        const n = checar(await db.from("crm_negocios").select("empresa_id").eq("id", nota.negocio_id).maybeSingle()) as { empresa_id: string | null } | null;
+        empresaId = n?.empresa_id ?? null;
+      }
+      const t = nota.tomador ?? {};
+      const cliente = [t.nome_fantasia || t.nome, t.tipo_parte === "pj" && t.representante ? `(${t.representante})` : null].filter(Boolean).join(" ") || "Cliente";
+      if (!nota.nota_fiscal_id) {
+        const reg = checar(
+          await db
+            .from("crm_notas_fiscais")
+            .insert({
+              numero: data.numero,
+              negocio_id: nota.negocio_id,
+              empresa_id: empresaId,
+              cliente,
+              valor: Number(nota.valor),
+              data: new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10),
+              chave: data.chave,
+              pagamento_confirmado: true,
+              created_by: context.userId,
+            })
+            .select("id")
+            .single(),
+        ) as { id: string };
+        mud.nota_fiscal_id = reg.id;
+      }
       mud.numero = data.numero;
       mud.emitida_em = agora;
+      if (nota.negocio_id) checar(await db.from("crm_negocios").update({ nf_numero: data.numero }).eq("id", nota.negocio_id));
     }
     if (data.status === "enviada") mud.enviada_em = agora;
-    const nf = checar(
-      await context.db.from("crm_notas_fiscais").update(mud).eq("id", data.id).select("negocio_id, numero").single(),
-    ) as { negocio_id: string | null; numero: string | null };
-    if (data.status === "emitida" && nf.negocio_id) {
-      checar(await context.db.from("crm_negocios").update({ nf_numero: nf.numero }).eq("id", nf.negocio_id));
-    }
+    checar(await db.from("crm_notas_a_emitir").update(mud).eq("id", data.id));
     return { ok: true };
   });
