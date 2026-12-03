@@ -42,6 +42,7 @@
     "lucide-react": "0.575.0",
     "react": "19.2.5",
     "react-dom": "19.2.5",
+    "read-excel-file": "9.3.14",
     "sonner": "2.0.7",
     "tailwind-merge": "3.5.0",
     "tailwindcss": "4.2.4",

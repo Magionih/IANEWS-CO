@@ -30,6 +30,7 @@ import { Route as CrmOperacaoRouteImport } from './routes/_crm.operacao'
 import { Route as CrmPainelRouteImport } from './routes/_crm.painel'
 import { Route as CrmPautasRouteImport } from './routes/_crm.pautas'
 import { Route as CrmProducoesRouteImport } from './routes/_crm.producoes'
+import { Route as CrmProspeccaoRouteImport } from './routes/_crm.prospeccao'
 import { Route as CrmPublicidadeRouteImport } from './routes/_crm.publicidade'
 import { Route as CrmRelatoriosRouteImport } from './routes/_crm.relatorios'
 import { Route as CrmTarefasRouteImport } from './routes/_crm.tarefas'
@@ -145,6 +146,11 @@ const CrmProducoesRoute = CrmProducoesRouteImport.update({
   path: '/producoes',
   getParentRoute: () => CrmRoute,
 } as any)
+const CrmProspeccaoRoute = CrmProspeccaoRouteImport.update({
+  id: '/prospeccao',
+  path: '/prospeccao',
+  getParentRoute: () => CrmRoute,
+} as any)
 const CrmPublicidadeRoute = CrmPublicidadeRouteImport.update({
   id: '/publicidade',
   path: '/publicidade',
@@ -217,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/painel': typeof CrmPainelRoute
   '/pautas': typeof CrmPautasRoute
   '/producoes': typeof CrmProducoesRoute
+  '/prospeccao': typeof CrmProspeccaoRoute
   '/publicidade': typeof CrmPublicidadeRoute
   '/relatorios': typeof CrmRelatoriosRoute
   '/tarefas': typeof CrmTarefasRoute
@@ -248,6 +255,7 @@ export interface FileRoutesByTo {
   '/painel': typeof CrmPainelRoute
   '/pautas': typeof CrmPautasRoute
   '/producoes': typeof CrmProducoesRoute
+  '/prospeccao': typeof CrmProspeccaoRoute
   '/publicidade': typeof CrmPublicidadeRoute
   '/relatorios': typeof CrmRelatoriosRoute
   '/tarefas': typeof CrmTarefasRoute
@@ -282,6 +290,7 @@ export interface FileRoutesById {
   '/_crm/painel': typeof CrmPainelRoute
   '/_crm/pautas': typeof CrmPautasRoute
   '/_crm/producoes': typeof CrmProducoesRoute
+  '/_crm/prospeccao': typeof CrmProspeccaoRoute
   '/_crm/publicidade': typeof CrmPublicidadeRoute
   '/_crm/relatorios': typeof CrmRelatoriosRoute
   '/_crm/tarefas': typeof CrmTarefasRoute
@@ -317,6 +326,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/pautas'
     | '/producoes'
+    | '/prospeccao'
     | '/publicidade'
     | '/relatorios'
     | '/tarefas'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/pautas'
     | '/producoes'
+    | '/prospeccao'
     | '/publicidade'
     | '/relatorios'
     | '/tarefas'
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/_crm/painel'
     | '/_crm/pautas'
     | '/_crm/producoes'
+    | '/_crm/prospeccao'
     | '/_crm/publicidade'
     | '/_crm/relatorios'
     | '/_crm/tarefas'
@@ -550,6 +562,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CrmProducoesRouteImport
       parentRoute: typeof CrmRoute
     }
+    '/_crm/prospeccao': {
+      id: '/_crm/prospeccao'
+      path: '/prospeccao'
+      fullPath: '/prospeccao'
+      preLoaderRoute: typeof CrmProspeccaoRouteImport
+      parentRoute: typeof CrmRoute
+    }
     '/_crm/publicidade': {
       id: '/_crm/publicidade'
       path: '/publicidade'
@@ -642,6 +661,7 @@ interface CrmRouteChildren {
   CrmPainelRoute: typeof CrmPainelRoute
   CrmPautasRoute: typeof CrmPautasRoute
   CrmProducoesRoute: typeof CrmProducoesRoute
+  CrmProspeccaoRoute: typeof CrmProspeccaoRoute
   CrmPublicidadeRoute: typeof CrmPublicidadeRoute
   CrmRelatoriosRoute: typeof CrmRelatoriosRoute
   CrmTarefasRoute: typeof CrmTarefasRoute
@@ -672,6 +692,7 @@ const CrmRouteChildren: CrmRouteChildren = {
   CrmPainelRoute: CrmPainelRoute,
   CrmPautasRoute: CrmPautasRoute,
   CrmProducoesRoute: CrmProducoesRoute,
+  CrmProspeccaoRoute: CrmProspeccaoRoute,
   CrmPublicidadeRoute: CrmPublicidadeRoute,
   CrmRelatoriosRoute: CrmRelatoriosRoute,
   CrmTarefasRoute: CrmTarefasRoute,

@@ -456,3 +456,124 @@ export async function agenteVespera() {
   }
   return { conferidas: (negs ?? []).length, problemas };
 }
+
+/* ───────────── Prospecção (listas do Henrique) ───────────── */
+
+type CandidatoProspeccao = {
+  negocio_id: string;
+  pessoa_id: string;
+  nome: string | null;
+  empresa: string | null;
+  categoria: Categoria | null;
+  gancho: string | null;
+  cargo: string | null;
+  instagram: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  site: string | null;
+  seguidores: number | null;
+  canal_preferido: string | null;
+  lista: string;
+};
+
+/** Canal do primeiro contato: o preferido da lista, se o lead tiver esse contato; senão Direct → e-mail → WhatsApp. */
+export function canalProspeccao(c: Pick<CandidatoProspeccao, "canal_preferido" | "instagram" | "email" | "whatsapp">): "instagram" | "email" | "whatsapp" | null {
+  const tem = { instagram: !!c.instagram, email: !!c.email, whatsapp: !!c.whatsapp };
+  const pref = c.canal_preferido as keyof typeof tem | null;
+  if (pref && pref in tem && tem[pref]) return pref;
+  if (tem.instagram) return "instagram";
+  if (tem.email) return "email";
+  if (tem.whatsapp) return "whatsapp";
+  return null;
+}
+
+export function scriptProspeccao(canal: "instagram" | "email" | "whatsapp", categoria: Categoria | null): CodigoScript {
+  if (categoria === "cortesia") return "CO-01";
+  if (canal === "email") return "PE-01";
+  if (canal === "whatsapp") return "PW-01";
+  return "PA-01";
+}
+
+/** Variáveis de texto: sem gancho ou sem empresa, a frase fica natural (sem colchetes). */
+export function varsProspeccao(c: Pick<CandidatoProspeccao, "nome" | "empresa" | "gancho">) {
+  const gancho = c.gancho?.trim().replace(/[.;]+$/, "") || "";
+  return {
+    nome: primeiroNome(c.nome),
+    o_trabalho: c.empresa ? `o trabalho da ${c.empresa}` : "o seu trabalho",
+    o_trabalho_de_voces: c.empresa ? `o trabalho da ${c.empresa}` : "o trabalho de vocês",
+    com_gancho: gancho ? ` com ${gancho}` : "",
+    e_gancho: gancho ? `, e ${gancho} chamou a nossa atenção` : "",
+    empresa_ou_nome: c.empresa || primeiroNome(c.nome) || "Vocês",
+  };
+}
+
+export async function agenteProspeccao(opts: { lote?: number } = {}) {
+  const d = await db();
+  const lote = Math.min(Math.max(opts.lote ?? 6, 1), 20);
+  const hojeIso = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+  const { data: hoje } = await d
+    .from("crm_acoes_propostas")
+    .select("canal")
+    .eq("tipo", "prospeccao")
+    .gte("created_at", `${hojeIso}T03:00:00Z`);
+  const usados: Record<string, number> = {};
+  for (const r of (hoje ?? []) as { canal: string }[]) usados[r.canal] = (usados[r.canal] ?? 0) + 1;
+
+  const { data, error } = await d.rpc("agente_prospeccao_candidatos", { p_limite: 60 });
+  if (error) throw new Error(error.message);
+  const resultado = { propostos: 0, pulados: 0, candidatos: (data ?? []).length, sem_contato: 0 };
+
+  for (const c of (data ?? []) as CandidatoProspeccao[]) {
+    if (resultado.propostos >= lote) break;
+    const canal = canalProspeccao(c);
+    if (!canal) {
+      resultado.sem_contato++;
+      continue;
+    }
+    if ((usados[canal] ?? 0) >= (LIMITE_DIA[canal] ?? 20)) {
+      resultado.pulados++;
+      continue;
+    }
+    const codigo = scriptProspeccao(canal, c.categoria);
+    const script = SCRIPTS[codigo];
+    const contexto = [
+      `Lista: ${c.lista}`,
+      c.cargo ? `Cargo: ${c.cargo}` : null,
+      c.empresa ? `Empresa: ${c.empresa}` : null,
+      c.site ? `Site: ${c.site}` : null,
+      c.seguidores ? `Seguidores no Instagram: ${c.seguidores}` : null,
+      c.gancho ? `Gancho informado pelo Henrique: ${c.gancho}` : "Sem gancho informado: não invente um.",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    const red = await redigir({ script, categoria: c.categoria, conversa: `(primeiro contato)\n${contexto}`, vars: varsProspeccao(c) });
+    const restantes = red.mensagens.join("\n").match(/\[[a-z_]+\]/g) ?? [];
+    const ok = await gravar(d, {
+      agente: "prospeccao",
+      tipo: "prospeccao",
+      chave: `prospeccao:${c.negocio_id}`,
+      negocio_id: c.negocio_id,
+      pessoa_id: c.pessoa_id,
+      canal,
+      destino: destino(canal, c),
+      mensagens: red.mensagens,
+      arquivo: script.arquivo ?? null,
+      script: codigo,
+      contexto: `E00 → E01 · ${c.categoria ?? "?"} · ${contexto.replace(/\n/g, " · ")}`,
+      regras_verificadas: red.conferidas,
+      bloqueios: [
+        ...red.violacoes.map((v) => `${v.codigo}: ${v.detalhe}`),
+        ...(restantes.length ? [`Preencha antes de enviar: ${[...new Set(restantes)].join(", ")}`] : []),
+        ...(canal === "instagram" ? ["Envie pelo Direct do @ianews.co (a API do Instagram não inicia conversa)."] : []),
+        ...(canal === "whatsapp" ? ["Primeiro contato: envie pelo app do celular (a API exige modelo aprovado para iniciar conversa)."] : []),
+      ],
+      prioridade: c.categoria === "cortesia" ? 70 : 50,
+      validade: new Date(Date.now() + 2 * 24 * 3600_000).toISOString(),
+    });
+    if (ok) {
+      resultado.propostos++;
+      usados[canal] = (usados[canal] ?? 0) + 1;
+    } else resultado.pulados++;
+  }
+  return resultado;
+}

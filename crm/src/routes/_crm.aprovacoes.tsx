@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Check, Copy, ExternalLink, X } from "lucide-react";
+import { AlertTriangle, Check, Copy, ExternalLink, Send, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAcao } from "@/components/crm/queries";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   descartarAcao,
+  enviarPeloWhatsapp,
   marcarAcaoEnviada,
   painelAprovacoes,
   type AcaoProposta,
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_crm/aprovacoes")({
 });
 
 const NOME_AGENTE: Record<string, string> = {
+  prospeccao: "Prospecção · primeiro contato",
   fechamento: "Fechamento · contrato e pagamento",
   copiloto: "Copiloto · resposta",
   followup: "Follow-up",
@@ -57,7 +59,7 @@ function AprovacoesPage() {
     (acc[a.agente] ??= []).push(a);
     return acc;
   }, {});
-  const ordem = ["fechamento", "copiloto", "followup", "posvenda", "publicacao", "relacionamento"];
+  const ordem = ["fechamento", "copiloto", "prospeccao", "followup", "posvenda", "publicacao", "relacionamento"];
 
   return (
     <div className="space-y-6">
@@ -81,7 +83,7 @@ function AprovacoesPage() {
           <Secao key={g} titulo={NOME_AGENTE[g] ?? g} contagem={grupos[g].length}>
             <div className="space-y-4">
               {grupos[g].map((a) => (
-                <CartaoAcao key={a.id} acao={a} />
+                <CartaoAcao key={a.id} acao={a} whatsappOficial={q.data!.whatsappOficial} />
               ))}
             </div>
           </Secao>
@@ -90,8 +92,10 @@ function AprovacoesPage() {
   );
 }
 
-function CartaoAcao({ acao }: { acao: AcaoProposta }) {
+function CartaoAcao({ acao, whatsappOficial }: { acao: AcaoProposta; whatsappOficial: boolean }) {
   const enviar = useServerFn(marcarAcaoEnviada);
+  const enviarApi = useServerFn(enviarPeloWhatsapp);
+  const podeApi = whatsappOficial && acao.canal === "whatsapp" && acao.janela_whatsapp && !!acao.destino;
   const descartar = useServerFn(descartarAcao);
   const { executar, ocupado } = useAcao();
   const [msgs, setMsgs] = useState<string[]>(acao.mensagens.length ? acao.mensagens : [""]);
@@ -211,7 +215,21 @@ function CartaoAcao({ acao }: { acao: AcaoProposta }) {
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
+          {podeApi && (
+            <Button
+              disabled={ocupado || semTexto}
+              onClick={() =>
+                executar(
+                  () => enviarApi({ data: { id: acao.id, mensagens: editada ? msgs.filter((x) => x.trim()) : null } }),
+                  "Enviando pelo WhatsApp oficial…",
+                )
+              }
+            >
+              <Send className="mr-1 h-4 w-4" /> Enviar pelo WhatsApp
+            </Button>
+          )}
           <Button
+            variant={podeApi ? "outline" : "default"}
             disabled={ocupado || semTexto}
             onClick={() =>
               executar(

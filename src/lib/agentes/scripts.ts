@@ -5,7 +5,8 @@
 
 export type CodigoScript =
   | "FU-C1" | "FU-C2" | "FU-P1" | "FU-P2" | "FU-P3" | "FU-F1" | "FE-03" | "FU-M1" | "PR-02"
-  | "FU-V1" | "FU-R1" | "FU-99" | "PU-03" | "PO-01" | "PO-02" | "PO-03" | "PO-04";
+  | "FU-V1" | "FU-R1" | "FU-99" | "PU-03" | "PO-01" | "PO-02" | "PO-03" | "PO-04"
+  | "PA-01" | "CO-01" | "PE-01" | "PW-01";
 
 export type Script = {
   codigo: CodigoScript;
@@ -130,12 +131,48 @@ export const SCRIPTS: Record<CodigoScript, Script> = {
     soPago: true,
     exigeSaudacao: true,
   },
+  "PA-01": {
+    codigo: "PA-01",
+    objetivo: "Primeiro contato no Direct (pago): convidar a contar a história, num formato patrocinado, e pedir o WhatsApp.",
+    base: ["{saudacao}, {nome}, tudo bem? Aqui é a Renata, da IA News. Acompanhamos {o_trabalho}{com_gancho} e queremos contar essa história nos nossos canais, num formato de conteúdo patrocinado. Se fizer sentido para você, posso te enviar os detalhes: me passa seu WhatsApp?"],
+    soPago: true,
+    exigeSaudacao: true,
+  },
+  "CO-01": {
+    codigo: "CO-01",
+    objetivo: "Primeiro contato no Direct (cortesia aprovada pelo Henrique): matéria de destaque com a única contrapartida do collab.",
+    base: ["{saudacao}, {nome}, tudo bem? Aqui é a Renata, da IA News. Queremos fazer uma matéria de destaque contando a sua história{com_gancho} nos nossos canais. A única contrapartida é publicar o post em collab com você. Se fizer sentido, me passa seu WhatsApp que te envio os detalhes?"],
+    exigeSaudacao: true,
+  },
+  "PE-01": {
+    codigo: "PE-01",
+    objetivo: "Primeiro contato por e-mail (empresa): apresentação comercial em anexo, sem valores no texto.",
+    base: [
+      "Assunto: {empresa_ou_nome} nos canais da IA News",
+      "{saudacao}, {nome}, tudo bem? Aqui é a Renata, da IA News, mídia sobre inteligência artificial nos negócios.\n\nAcompanhamos {o_trabalho_de_voces}{e_gancho}. Temos formatos de conteúdo patrocinado para empresas que querem falar com empresários e decisores. Envio em anexo a nossa apresentação.\n\nSe fizer sentido, me responda por aqui que eu te mostro o formato que mais combina com o momento de vocês.\n\nRenata",
+    ],
+    arquivo: "midia_kit",
+    soPago: true,
+    exigeSaudacao: false,
+  },
+  "PW-01": {
+    codigo: "PW-01",
+    objetivo: "Primeiro contato pelo WhatsApp, a partir da lista do Henrique: apresentar e pedir licença para enviar os detalhes.",
+    base: ["{saudacao}, {nome}, tudo bem? Aqui é a Renata, da IA News. Acompanhamos {o_trabalho}{com_gancho} e queremos contar essa história nos nossos canais, num formato de conteúdo patrocinado. Posso te enviar os detalhes por aqui?"],
+    soPago: true,
+    exigeSaudacao: true,
+  },
 };
 
 /** Preenche as variáveis do script. Variáveis sem valor ficam marcadas para a revisão humana. */
+/** Variáveis que podem ficar vazias de propósito (o trecho some da frase). */
+const OPCIONAIS = new Set(["com_gancho", "e_gancho"]);
+
 export function preencher(texto: string, vars: Record<string, string | null | undefined>): string {
   return texto.replace(/\{(\w+)\}/g, (_, k: string) => {
     const v = vars[k];
+    if (OPCIONAIS.has(k) && v === "") return "";
+    if (OPCIONAIS.has(k)) return v ?? "";
     return v && v.trim() ? v.trim() : `[${k}]`;
   });
 }

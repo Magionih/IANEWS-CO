@@ -16,6 +16,8 @@ const TABELAS = [
   "crm_acoes_propostas",
   "crm_contratos",
   "crm_notas_a_emitir",
+  "crm_listas_prospeccao",
+  "crm_integracoes",
   "auto_briefings",
   "auto_lista_diaria",
   "auto_fila",
