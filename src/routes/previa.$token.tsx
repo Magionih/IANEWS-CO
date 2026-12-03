@@ -151,7 +151,9 @@ function PreviaPage() {
                 </p>
               ) : p.status === "aprovado" ? (
                 <p className="bf-ok" role="status">
-                  Aprovado! A equipe confirma com você a data de publicação.
+                  {p.tipo === "pago"
+                    ? "Aprovado! Em seguida você recebe o link de pagamento; com a confirmação, a data de publicação é marcada."
+                    : "Aprovado! A equipe confirma com você a data de publicação."}
                 </p>
               ) : null}
               {pr.status === "publicado" && pr.slug ? (
@@ -261,8 +263,9 @@ function PreviaPage() {
                 <section className="pt-card bf-previa">
                   <h2>Está tudo certo?</h2>
                   <p>
-                    Ao aprovar, a publicação é marcada na primeira vaga do nosso calendário e você
-                    recebe a data na hora.
+                    {p.tipo === "pago"
+                      ? "Ao aprovar, você recebe o link de pagamento (Pix ou cartão). Com o pagamento confirmado, a publicação é marcada na primeira vaga do nosso calendário e você recebe a data."
+                      : "Ao aprovar, a publicação é marcada na primeira vaga do nosso calendário e você recebe a data na hora."}
                   </p>
                   {aviso ? (
                     <p className="bf-aviso" role="alert">
@@ -276,7 +279,7 @@ function PreviaPage() {
                       disabled={enviando}
                       onClick={() => decidir(true)}
                     >
-                      Aprovar e publicar
+                      {p.tipo === "pago" ? "Aprovar prévia" : "Aprovar e publicar"}
                     </button>
                   </div>
                   <label className="f full" htmlFor="pv-ajuste">
