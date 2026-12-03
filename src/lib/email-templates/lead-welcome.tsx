@@ -137,7 +137,8 @@ function Passo({ n, children }: { n: number; children: React.ReactNode }) {
   );
 }
 
-const Email = ({ name, confirmUrl, unsubscribeUrl, articles = [], totalArticles }: Props) => {
+const Email = ({ name, origin, confirmUrl, unsubscribeUrl, articles = [], totalArticles }: Props) => {
+  const convite = origin === "prospeccao";
   const confirm = confirmUrl ?? `${SITE}/newsletter`;
   const unsub = unsubscribeUrl ?? `${SITE}/newsletter`;
   const total =
@@ -148,7 +149,11 @@ const Email = ({ name, confirmUrl, unsubscribeUrl, articles = [], totalArticles 
         <meta name="color-scheme" content="light" />
         <meta name="supported-color-schemes" content="light" />
       </Head>
-      <Preview>Confirme em 1 clique e receba a IA explicada no seu e-mail, todo dia às 7h.</Preview>
+      <Preview>
+        {convite
+          ? "Um convite para receber a IA explicada para quem decide, todo dia às 7h. Você escolhe."
+          : "Confirme em 1 clique e receba a IA explicada no seu e-mail, todo dia às 7h."}
+      </Preview>
       <Body
         style={{ backgroundColor: C.soft, margin: 0, padding: "18px 0 28px", fontFamily: SANS }}
       >
@@ -198,7 +203,7 @@ const Email = ({ name, confirmUrl, unsubscribeUrl, articles = [], totalArticles 
 
           <Section style={{ padding: "36px 32px 30px", textAlign: "center" as const }}>
             <Text style={{ ...label, color: C.blue, margin: "0 0 10px" }}>
-              Sua inscrição está feita
+              {convite ? "Convite da IA News" : "Sua inscrição está feita"}
             </Text>
             <Text
               style={{
@@ -223,8 +228,9 @@ const Email = ({ name, confirmUrl, unsubscribeUrl, articles = [], totalArticles 
                 maxWidth: "470px",
               }}
             >
-              Confirmar mostra para o seu e-mail que você quer a IA News. É assim que a newsletter
-              chega na caixa de entrada, e não no spam.
+              {convite
+                ? "Como a sua empresa já trocou e-mails com a IA News, queremos te convidar para a nossa newsletter: as notícias de IA que importam para quem decide, em 5 minutos. Se não fizer sentido, um clique em \"não quero receber\" e você sai na hora."
+                : "Confirmar mostra para o seu e-mail que você quer a IA News. É assim que a newsletter chega na caixa de entrada, e não no spam."}
             </Text>
             <Link href={confirm} style={btn}>
               Sim, quero receber
@@ -232,7 +238,7 @@ const Email = ({ name, confirmUrl, unsubscribeUrl, articles = [], totalArticles 
             <Text
               style={{ fontFamily: SANS, fontSize: "13.5px", color: C.mute, margin: "16px 0 0" }}
             >
-              Não foi você ou mudou de ideia?{" "}
+              {convite ? "Prefere não receber?" : "Não foi você ou mudou de ideia?"}{" "}
               <Link href={unsub} style={{ color: C.ink3, textDecoration: "underline" }}>
                 Não quero receber e-mails
               </Link>
@@ -606,8 +612,9 @@ const Email = ({ name, confirmUrl, unsubscribeUrl, articles = [], totalArticles 
             padding: "0 20px",
           }}
         >
-          Você recebeu este e-mail porque se inscreveu na IA News em ianewsbr.com. Se não foi você,
-          clique em{" "}
+          {convite
+            ? "Você recebeu este convite porque a sua empresa já trocou e-mails com a IA News. Para não receber mais nada, clique em "
+            : "Você recebeu este e-mail porque se inscreveu na IA News em ianewsbr.com. Se não foi você, clique em "}
           <Link href={unsub} style={{ color: C.mute, textDecoration: "underline" }}>
             não quero receber e-mails
           </Link>
@@ -621,7 +628,11 @@ const Email = ({ name, confirmUrl, unsubscribeUrl, articles = [], totalArticles 
 export const template = {
   component: Email,
   subject: (d: Record<string, unknown>) =>
-    d.name
+    d.origin === "prospeccao"
+      ? d.name
+        ? `${d.name}, a IA explicada para quem decide, todo dia às 7h`
+        : "A IA explicada para quem decide, todo dia às 7h"
+      : d.name
       ? `${d.name}, confirme sua inscrição na IA News (1 clique)`
       : "Confirme sua inscrição na IA News (1 clique)",
   displayName: "Boas-vindas ao lead",

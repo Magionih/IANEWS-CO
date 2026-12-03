@@ -2,6 +2,13 @@ import { sendTemplateEmail } from "@/lib/email-templates/send-email";
 
 const SITE_URL = "https://ianewsbr.com";
 
+/** Caixa comercial nova (GoDaddy, 03/12/2026): remetente e responder-para do convite à base de prospecção. */
+const COMERCIAL = "comercial@ianewsbr.com";
+/** Leads importados da prospecção por e-mail: recebem o convite em lotes diários e só então a newsletter. */
+const PROSPECT_SOURCE = "prospeccao_convite_0312";
+const PROSPECT_PER_DAY = 120;
+const isProspect = (source: string | null) => source === PROSPECT_SOURCE;
+
 export const confirmUrlFor = (token: string) => `${SITE_URL}/confirmar?t=${token}`;
 
 type LeadRow = {
@@ -54,11 +61,14 @@ export async function sendWelcomeEmail(lead: LeadRow) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   try {
     const { articles, total } = await maisLidas();
+    const prospect = isProspect(lead.source);
     const result = await sendTemplateEmail("lead-welcome", lead.email, {
       idempotencyKey: `lead-welcome-${lead.id}`,
+      replyTo: prospect ? COMERCIAL : undefined,
+      from: prospect ? `Henrique Magioni · IA News <${COMERCIAL}>` : undefined,
       templateData: {
-        name: lead.full_name?.split(" ")[0] ?? undefined,
-        origin: lead.source ?? undefined,
+        name: prospect ? undefined : (lead.full_name?.split(" ")[0] ?? undefined),
+        origin: prospect ? "prospeccao" : (lead.source ?? undefined),
         confirmUrl: `${confirmUrlFor(lead.confirm_token)}&utm_source=email&utm_medium=email&utm_campaign=boas-vindas`,
         unsubscribeUrl: `${SITE_URL}/descadastrar?t=${lead.confirm_token}`,
         articles,
@@ -67,7 +77,12 @@ export async function sendWelcomeEmail(lead: LeadRow) {
     });
     await supabaseAdmin
       .from("leads")
-      .update({ welcome_sent_at: new Date().toISOString() } as never)
+      // Prospecção entra pausada (is_active=false) e só passa a receber a newsletter depois do convite.
+      .update(
+        (prospect && result.sent
+          ? { welcome_sent_at: new Date().toISOString(), is_active: true }
+          : { welcome_sent_at: new Date().toISOString() }) as never,
+      )
       .eq("id", lead.id);
     return result.sent;
   } catch (err) {
@@ -85,11 +100,13 @@ export async function runLeadFollowUp(options: { reminderAfterHours?: number } =
   const reminderAfterHours = options.reminderAfterHours ?? 24;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+  // Inscritos do site primeiro (não ficam atrás da fila de prospecção).
   const { data: pendingWelcome } = await supabaseAdmin
     .from("leads")
     .select("id, email, full_name, source, confirm_token, created_at")
     .is("welcome_sent_at", null)
     .is("unsubscribed_at", null)
+    .neq("source", PROSPECT_SOURCE)
     .order("created_at", { ascending: true })
     .limit(100);
 
@@ -98,11 +115,26 @@ export async function runLeadFollowUp(options: { reminderAfterHours?: number } =
     if (await sendWelcomeEmail(lead)) welcomes += 1;
   }
 
+  // Convite à base de prospecção: lote diário limitado para proteger a entrega do domínio.
+  const { data: pendingProspects } = await supabaseAdmin
+    .from("leads")
+    .select("id, email, full_name, source, confirm_token, created_at")
+    .is("welcome_sent_at", null)
+    .is("unsubscribed_at", null)
+    .eq("source", PROSPECT_SOURCE)
+    .order("created_at", { ascending: true })
+    .limit(PROSPECT_PER_DAY);
+
+  let convites = 0;
+  for (const lead of (pendingProspects ?? []) as LeadRow[]) {
+    if (await sendWelcomeEmail(lead)) convites += 1;
+  }
+
   // Lembrete de confirmação desligado: a inscrição vale sem confirmar (decisão de 04/11/2026).
   const reminders = 0;
   void reminderAfterHours;
 
-  return { ok: true, welcomes, reminders };
+  return { ok: true, welcomes, convites, reminders };
 }
 
 /** Confirma a assinatura a partir do token do e-mail. */
