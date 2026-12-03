@@ -1147,8 +1147,11 @@ export function ParaQuemDecide(p: DecideProps) {
 
 /* ---------------- números da semana: tirados dos títulos e linhas finas ---------------- */
 
-const NUM_RE =
-  /((?:R\$|US\$|€)\s?\d[\d.,]*\s?(?:mil|milhões|milhão|bilhões|bilhão|bi|mi|tri|trilhões)?|\d[\d.,]*\s?%|\d{1,3}(?:\.\d{3})+|\d[\d.,]*\s(?:mil|milhões|milhão|bilhões|bilhão)(?!\w))/i;
+const UNIDADE = "(?:trilhões|trilhão|bilhões|bilhão|milhões|milhão|mil|tri|bi|mi)(?![a-zà-ú])";
+const NUM_RE = new RegExp(
+  `((?:R\\$|US\\$|€)\\s?\\d[\\d.,]*(?:\\s?${UNIDADE})?|\\d[\\d.,]*\\s?%|\\d[\\d.,]*\\s${UNIDADE}|\\d{1,3}(?:\\.\\d{3})+)`,
+  "i",
+);
 
 /** Extrai o primeiro número forte (dinheiro, %, milhares) do título ou da linha fina. */
 export function numeroDe(a: NewsletterArticle): NumeroDaSemana | null {
