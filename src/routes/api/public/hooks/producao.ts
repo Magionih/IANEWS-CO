@@ -52,6 +52,7 @@ async function gravarPreviaPdf(db: any, producaoId: string): Promise<string> {
       : null,
     collabs: ((pr.collabs ?? []) as string[]).filter(Boolean),
     nome,
+    fontes: `Fontes: ${nome || empresa}, em briefing enviado à IA News (${new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}). Os números foram informados pela empresa. Fotos: divulgação.`,
     whatsapp: numeroOficial(),
   });
   const base = (empresa || nome).normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "destaque";
@@ -130,7 +131,7 @@ async function handle(request: Request) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { redigirDestaque } = await import("@/lib/automacao/ia.server");
-    const { renderTelaPng } = await import("@/lib/automacao/telas.server");
+    const { renderTelaPng, telasDoCarrossel } = await import("@/lib/automacao/telas.server");
     const { enviarWhatsApp, whatsappConfigurado } = await import("@/lib/automacao/meta.server");
 
     const { data: pendentes, error } = await db.rpc("auto_producoes_pendentes", {
@@ -178,51 +179,12 @@ async function handle(request: Request) {
         const nome = String(p.dados?.nome ?? p.pessoa ?? "");
         const cargo = String(p.dados?.cargo ?? "");
         const empresa = String(p.dados?.empresa ?? p.empresa ?? "");
-        const telas = [
-          {
-            tipo: "capa" as const,
-            kicker: "Destaque · IA News",
-            titulo: conteudo.capa.titulo,
-            destaque: conteudo.capa.destaque || nome,
-            subtitulo: conteudo.capa.subtitulo,
-            foto,
-            credito: null,
-          },
-          {
-            tipo: "texto" as const,
-            eyebrow: conteudo.texto.eyebrow || "O que mudou com IA",
-            titulo: conteudo.texto.titulo,
-            paragrafos: conteudo.texto.paragrafos,
-            foto: fotos[1] ?? null,
-          },
-          ...(conteudo.numeros.length
-            ? [
-                {
-                  tipo: "numeros" as const,
-                  eyebrow: "Em números",
-                  titulo: `${empresa || nome} em números`,
-                  numeros: conteudo.numeros,
-                },
-              ]
-            : []),
-          ...(conteudo.frase
-            ? [
-                {
-                  tipo: "frase" as const,
-                  frase: conteudo.frase.frase,
-                  quem: conteudo.frase.quem || nome,
-                  cargo: conteudo.frase.cargo || cargo || null,
-                  foto: fotos[2] ?? fotos[0] ?? null,
-                },
-              ]
-            : []),
-          {
-            tipo: "final" as const,
-            titulo: conteudo.final.titulo,
-            texto: conteudo.final.texto,
-            collabs: [] as string[],
-          },
-        ];
+        const legendaFoto = [nome, cargo && empresa ? `${cargo} da ${empresa}` : cargo || empresa].filter(Boolean).join(", ");
+        const telas = telasDoCarrossel(conteudo.carrossel, fotos, {
+          capa: foto ? `${legendaFoto}. Foto: divulgação` : null,
+          numero: `Fonte: ${empresa || nome}. Foto: divulgação`,
+          frase: `Foto: divulgação${empresa ? `/${empresa}` : ""}`,
+        });
         const urls: string[] = [];
         for (const [i, t] of telas.entries()) {
           const png = await renderTelaPng(t);

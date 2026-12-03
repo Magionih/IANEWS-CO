@@ -1,38 +1,50 @@
-// Somente servidor. Renderiza as telas do destaque (1080x1350, 4:5) em PNG com satori + resvg,
-// na identidade da IA News (navy, azul, Oswald na capa, Fraunces nos títulos, Inter Tight no corpo).
+// Somente servidor. Telas do carrossel da IA News (1080x1350, 4:5) no template oficial, o mesmo das
+// prévias aprovadas (AlicIA, Venda e Cia): foto em tela cheia, wordmark IANEWS no topo, etiqueta branca
+// de categoria, traço azul com o nome, título em Syne e textos em DM Sans. Satori + resvg, sem navegador.
+
+import { logoIanewsDataUri } from "./logo-ianews";
 
 const SITE = process.env.NEWSLETTER_SITE_URL?.trim() || "https://ianewsbr.com";
 const W = 1080;
 const H = 1350;
-const NAVY = "#070B18";
-const BLUE = "#1B6DFF";
-const SKY = "#8FBAFF";
-const CREAM = "#F2EFE6";
-const MUTED = "#B9BFCF";
+const X = 72; // margem lateral
+const FUNDO = "#05080F";
+const AZUL = "#3D8BFF";
+const SUAVE = "rgba(255,255,255,0.62)";
 
+/** As 3 telas do template oficial. A capa abre; o número e a frase são opcionais (2 ou 3 telas). */
 export type Tela =
   | {
       tipo: "capa";
-      kicker: string;
+      etiqueta: string; // ex.: "IA no mercado imobiliário"
+      assinatura: string; // ex.: "Amanda Normandia e Paula Maia · AlicIA"
       titulo: string;
-      destaque: string | null;
       subtitulo: string | null;
       foto: string | null;
       credito: string | null;
     }
-  | { tipo: "texto"; eyebrow: string; titulo: string; paragrafos: string[]; foto: string | null }
   | {
-      tipo: "numeros";
-      eyebrow: string;
+      tipo: "numero";
+      etiqueta: string;
       titulo: string;
-      numeros: { valor: string; rotulo: string }[];
+      valor: string; // ex.: "15 mil", "-80%"
+      rotulo: string;
+      foto: string | null;
+      credito: string | null;
     }
-  | { tipo: "frase"; frase: string; quem: string; cargo: string | null; foto: string | null }
-  | { tipo: "final"; titulo: string; texto: string; collabs: string[] };
+  | {
+      tipo: "frase";
+      etiqueta: string;
+      frase: string;
+      assinatura: string; // ex.: "As fundadoras da AlicIA"
+      foto: string | null;
+      credito: string | null;
+    };
 
-export type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 600 | 700; style: "normal" };
+export type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 600 | 700 | 800; style: "normal" };
 let fontsCache: Font[] | null = null;
 
+/** Fontes da marca: Syne (títulos e números) e DM Sans (textos). */
 export async function fonts(): Promise<Font[]> {
   if (fontsCache) return fontsCache;
   const load = async (file: string, name: string, weight: Font["weight"]): Promise<Font> => {
@@ -54,11 +66,16 @@ export async function fonts(): Promise<Font[]> {
     return { name, data: await res.arrayBuffer(), weight, style: "normal" };
   };
   fontsCache = await Promise.all([
-    load("oswald-700.woff", "Oswald", 700),
-    load("fraunces-600.woff", "Fraunces", 600),
-    load("fraunces-700.woff", "Fraunces", 700),
-    load("inter-tight-500.woff", "Inter Tight", 500),
-    load("inter-tight-700.woff", "Inter Tight", 700),
+    load("syne-700.woff", "Syne", 700),
+    load("syne-800.woff", "Syne", 800),
+    load("dm-sans-400.woff", "DM Sans", 400),
+    load("dm-sans-500.woff", "DM Sans", 500),
+    load("dm-sans-600.woff", "DM Sans", 600),
+    load("dm-sans-700.woff", "DM Sans", 700),
+    // Corte de 9 pt (o das prévias em PDF): mais largo, para textos pequenos
+    load("dm-sans-9pt-400.woff", "DM Sans 9", 400),
+    load("dm-sans-9pt-500.woff", "DM Sans 9", 500),
+    load("dm-sans-9pt-700.woff", "DM Sans 9", 700),
   ]);
   return fontsCache;
 }
@@ -89,329 +106,237 @@ export const row = (style: Record<string, unknown>, ...children: (Node | string 
 export const txt = (s: string, style: Record<string, unknown>) =>
   el("div", { style: { display: "flex", ...style } }, s);
 
-function logo(h = 44) {
-  return el("img", {
-    src: `${SITE}/email/ianews-logo-white.png`,
-    style: { height: h, width: h * 5, objectFit: "contain" },
-  });
+/** Seta "→" desenhada (as fontes da marca não têm o glifo). */
+export function seta(tam: number, cor: string): Node {
+  return el(
+    "svg",
+    { width: tam, height: tam, viewBox: "0 0 24 24", fill: "none" },
+    el("path", { d: "M4 12h15M13 6l6 6-6 6", stroke: cor, strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }),
+  );
 }
 
-function rodape(direita: string) {
+const LARG = W - 2 * X;
+
+function topo(etiqueta: string): Node {
   return row(
-    {
-      position: "absolute",
-      left: 64,
-      right: 64,
-      bottom: 56,
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    logo(40),
-    txt(direita, {
-      fontFamily: "Inter Tight",
+    { position: "absolute", left: X, right: X, top: 64, justifyContent: "space-between", alignItems: "center" },
+    el("img", { src: logoIanewsDataUri(), width: 208, height: 52, style: { width: 208, height: 52 } }),
+    etiqueta
+      ? txt(etiqueta.toUpperCase(), {
+          backgroundColor: "#FFFFFF",
+          color: "#0B1120",
+          fontFamily: "DM Sans",
+          fontWeight: 700,
+          fontSize: 17,
+          letterSpacing: 3.4,
+          padding: "11px 16px 10px 17px",
+        })
+      : null,
+  );
+}
+
+function tracoComTexto(texto: string): Node {
+  return row(
+    { alignItems: "center", width: LARG },
+    el("div", { style: { display: "flex", width: 48, height: 3, backgroundColor: AZUL, marginRight: 16 } }),
+    txt(texto.toUpperCase(), {
+      fontFamily: "DM Sans",
       fontWeight: 700,
-      fontSize: 22,
-      letterSpacing: 2,
-      color: "#AEB6C9",
-      textTransform: "uppercase",
+      fontSize: 23,
+      letterSpacing: 4.6,
+      color: "#FFFFFF",
+      width: LARG - 64,
     }),
   );
 }
 
-function tamanhoTitulo(t: string, base: number, min: number) {
-  const n = t.length;
-  if (n <= 40) return base;
-  if (n <= 70) return Math.max(min, base - 10);
-  if (n <= 100) return Math.max(min, base - 20);
+function rodape(credito: string | null, direita: "seta" | "perfil"): Node {
+  return row(
+    { width: LARG, justifyContent: "space-between", alignItems: "center", marginTop: 44 },
+    txt(credito ?? "", { fontFamily: "DM Sans", fontWeight: 400, fontSize: 16, color: SUAVE, width: LARG - 200, lineHeight: 1.3 }),
+    direita === "seta"
+      ? seta(30, "#FFFFFF")
+      : txt("@ianews.co", { fontFamily: "DM Sans", fontWeight: 700, fontSize: 21, color: "#FFFFFF" }),
+  );
+}
+
+/** Foto em tela cheia + degradê escuro no rodapé (mais alto quando o texto é maior). */
+function fundo(foto: string | null, inicio: number): Node[] {
+  const camadas: Node[] = [];
+  if (foto)
+    camadas.push(
+      el("img", { src: foto, width: W, height: H, style: { position: "absolute", left: 0, top: 0, width: W, height: H, objectFit: "cover" } }),
+    );
+  else
+    camadas.push(
+      el("div", {
+        style: {
+          display: "flex",
+          position: "absolute",
+          inset: 0,
+          backgroundImage: "radial-gradient(circle at 75% 20%, #16306B 0%, #05080F 62%)",
+        },
+      }),
+    );
+  camadas.push(
+    el("div", {
+      style: {
+        display: "flex",
+        position: "absolute",
+        inset: 0,
+        backgroundImage: `linear-gradient(180deg, rgba(5,8,15,0.55) 0%, rgba(5,8,15,0) 16%, rgba(5,8,15,0) ${inicio}%, rgba(5,8,15,0.82) ${inicio + 18}%, rgba(5,8,15,0.97) ${inicio + 30}%, #05080F 100%)`,
+      },
+    }),
+  );
+  return camadas;
+}
+
+function tamTitulo(t: string, faixas: [number, number][], min: number): number {
+  for (const [ate, tam] of faixas) if (t.length <= ate) return tam;
   return min;
 }
 
 function arvore(tela: Tela): Node {
-  const base = {
-    width: W,
-    height: H,
-    display: "flex",
-    backgroundColor: NAVY,
-    color: "#fff",
-    position: "relative",
-  };
-  switch (tela.tipo) {
-    case "capa": {
-      const fs = tamanhoTitulo(tela.titulo, 88, 60);
-      return col(
-        base,
-        tela.foto
-          ? el("img", {
-              src: tela.foto,
-              style: {
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: W,
-                height: H,
-                objectFit: "cover",
-                objectPosition: "50% 20%",
-              },
+  const base = { width: W, height: H, display: "flex", backgroundColor: FUNDO, color: "#FFFFFF", position: "relative" };
+  const corpo = (...filhos: (Node | null)[]) =>
+    col({ position: "absolute", left: X, right: X, bottom: 72, width: LARG }, ...filhos);
+
+  if (tela.tipo === "capa") {
+    const fs = tamTitulo(tela.titulo, [[48, 64], [72, 58], [96, 54]], 48);
+    return el(
+      "div",
+      { style: base },
+      ...fundo(tela.foto, 46),
+      topo(tela.etiqueta),
+      corpo(
+        tela.assinatura ? tracoComTexto(tela.assinatura) : null,
+        txt(tela.titulo, {
+          fontFamily: "Syne",
+          fontWeight: 700,
+          fontSize: fs,
+          lineHeight: 1.12,
+          letterSpacing: -1.2,
+          width: LARG,
+          marginTop: tela.assinatura ? 28 : 0,
+        }),
+        tela.subtitulo
+          ? txt(tela.subtitulo, {
+              fontFamily: "DM Sans",
+              fontWeight: 400,
+              fontSize: 28,
+              lineHeight: 1.34,
+              color: "rgba(255,255,255,0.88)",
+              width: LARG,
+              marginTop: 30,
             })
           : null,
-        el("div", {
-          style: {
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: W,
-            height: H,
-            display: "flex",
-            backgroundImage:
-              "linear-gradient(180deg, rgba(7,11,24,0.05) 25%, rgba(7,11,24,0.86) 62%, #070B18 92%)",
-          },
-        }),
-        col(
-          { position: "absolute", left: 64, right: 64, bottom: 150 },
-          txt(tela.kicker, {
-            fontFamily: "Inter Tight",
-            fontWeight: 700,
-            fontSize: 23,
-            letterSpacing: 5,
-            color: SKY,
-            textTransform: "uppercase",
-            marginBottom: 26,
+        rodape(tela.credito, "seta"),
+      ),
+    );
+  }
+
+  if (tela.tipo === "numero") {
+    const fs = tamTitulo(tela.titulo, [[60, 52], [95, 48], [120, 44]], 40);
+    const n = tela.valor.replace(/\s+/g, " ").trim();
+    const fsNum = n.length <= 4 ? 150 : n.length <= 6 ? 138 : n.length <= 8 ? 112 : 90;
+    return el(
+      "div",
+      { style: base },
+      ...fundo(tela.foto, 34),
+      topo(tela.etiqueta),
+      corpo(
+        txt(tela.titulo, { fontFamily: "Syne", fontWeight: 700, fontSize: fs, lineHeight: 1.12, letterSpacing: -1, width: LARG }),
+        el("div", { style: { display: "flex", width: LARG, height: 1, backgroundColor: "rgba(255,255,255,0.2)", marginTop: 44 } }),
+        row(
+          { width: LARG, alignItems: "center", marginTop: 34 },
+          txt(n, {
+            fontFamily: "Syne",
+            fontWeight: 800,
+            fontSize: fsNum,
+            lineHeight: 1,
+            letterSpacing: -3,
+            color: AZUL,
+            whiteSpace: "nowrap",
+            flexShrink: 0,
           }),
           el(
             "div",
-            {
-              style: {
-                display: "flex",
-                flexWrap: "wrap",
-                fontFamily: "Oswald",
-                fontWeight: 700,
-                fontSize: fs,
-                lineHeight: 1.06,
-                textTransform: "uppercase",
-                letterSpacing: 0.5,
-              },
-            },
-            ...tela.titulo.split(" ").map((w) =>
-              txt(w + " ", {
-                color:
-                  tela.destaque &&
-                  tela.destaque
-                    .toLowerCase()
-                    .split(" ")
-                    .includes(w.toLowerCase().replace(/[,.:]/g, ""))
-                    ? "#4D9FFF"
-                    : "#fff",
-                marginRight: 14,
-              }),
-            ),
-          ),
-          tela.subtitulo
-            ? txt(tela.subtitulo, {
-                marginTop: 28,
-                fontFamily: "Inter Tight",
-                fontWeight: 500,
-                fontSize: 32,
-                lineHeight: 1.4,
-                color: "#C6CCDC",
-                maxWidth: 860,
-              })
-            : null,
-        ),
-        rodape(tela.credito ?? "ianewsbr.com"),
-      );
-    }
-    case "texto": {
-      const fs = tamanhoTitulo(tela.titulo, 62, 44);
-      return col(
-        base,
-        tela.foto
-          ? el("img", {
-              src: tela.foto,
-              style: { width: W, height: 420, objectFit: "cover", objectPosition: "50% 25%" },
-            })
-          : el("div", { style: { display: "flex", width: W, height: 120 } }),
-        col(
-          { paddingLeft: 64, paddingRight: 64, paddingTop: 48, flexGrow: 1 },
-          txt(tela.eyebrow, {
-            fontFamily: "Inter Tight",
-            fontWeight: 700,
-            fontSize: 23,
-            letterSpacing: 4,
-            color: BLUE,
-            textTransform: "uppercase",
-            marginBottom: 24,
-          }),
-          txt(tela.titulo, {
-            fontFamily: "Fraunces",
-            fontWeight: 600,
-            fontSize: fs,
-            lineHeight: 1.16,
-            color: CREAM,
-            marginBottom: 30,
-          }),
-          ...tela.paragrafos.slice(0, 3).map((p) =>
-            txt(p, {
-              fontFamily: "Inter Tight",
-              fontWeight: 500,
-              fontSize: tela.paragrafos.join("").length > 420 ? 30 : 34,
-              lineHeight: 1.45,
-              color: MUTED,
-              marginBottom: 22,
+            { style: { display: "flex", flex: 1, marginLeft: 32 } },
+            txt(tela.rotulo, {
+              fontFamily: "DM Sans",
+              fontWeight: 400,
+              fontSize: 29,
+              lineHeight: 1.35,
+              color: "rgba(255,255,255,0.9)",
             }),
           ),
         ),
-        rodape("ianewsbr.com"),
-      );
-    }
-    case "numeros":
-      return col(
-        base,
-        col(
-          { paddingLeft: 64, paddingRight: 64, paddingTop: 110, flexGrow: 1 },
-          txt(tela.eyebrow, {
-            fontFamily: "Inter Tight",
-            fontWeight: 700,
-            fontSize: 23,
-            letterSpacing: 4,
-            color: BLUE,
-            textTransform: "uppercase",
-            marginBottom: 24,
-          }),
-          txt(tela.titulo, {
-            fontFamily: "Fraunces",
-            fontWeight: 600,
-            fontSize: 56,
-            lineHeight: 1.16,
-            color: CREAM,
-            marginBottom: 54,
-          }),
-          ...tela.numeros.slice(0, 3).map((n) =>
-            col(
-              {
-                paddingTop: 34,
-                paddingBottom: 34,
-                borderTop: "1px solid rgba(143,186,255,0.25)",
-              },
-              txt(n.valor, {
-                fontFamily: "Fraunces",
-                fontWeight: 700,
-                fontSize: n.valor.length > 8 ? 96 : 128,
-                lineHeight: 1,
-                letterSpacing: -3,
-                color: BLUE,
-              }),
-              txt(n.rotulo, {
-                fontFamily: "Inter Tight",
-                fontWeight: 700,
-                fontSize: 34,
-                lineHeight: 1.3,
-                color: CREAM,
-                marginTop: 14,
-              }),
-            ),
-          ),
-        ),
-        rodape("ianewsbr.com"),
-      );
-    case "frase":
-      return col(
-        base,
-        tela.foto
-          ? el("img", {
-              src: tela.foto,
-              style: { width: W, height: 460, objectFit: "cover", objectPosition: "50% 25%" },
-            })
-          : el("div", { style: { display: "flex", width: W, height: 140 } }),
-        col(
-          { paddingLeft: 64, paddingRight: 64, paddingTop: 70, flexGrow: 1 },
-          txt("“", {
-            fontFamily: "Fraunces",
-            fontWeight: 700,
-            fontSize: 200,
-            lineHeight: 0.6,
-            color: BLUE,
-            marginBottom: 10,
-          }),
-          txt(tela.frase, {
-            fontFamily: "Fraunces",
-            fontWeight: 600,
-            fontSize: tamanhoTitulo(tela.frase, 60, 42),
-            lineHeight: 1.28,
-            color: CREAM,
-          }),
-          txt(tela.quem, {
-            fontFamily: "Inter Tight",
-            fontWeight: 700,
-            fontSize: 30,
-            color: "#fff",
-            marginTop: 40,
-          }),
-          tela.cargo
-            ? txt(tela.cargo, {
-                fontFamily: "Inter Tight",
-                fontWeight: 500,
-                fontSize: 27,
-                color: "#9AA1B5",
-                marginTop: 6,
-              })
-            : null,
-        ),
-        rodape("ianewsbr.com"),
-      );
-    case "final":
-      return col(
-        base,
-        col(
-          { paddingLeft: 64, paddingRight: 64, paddingTop: 160, flexGrow: 1 },
-          txt("MATÉRIA COMPLETA", {
-            fontFamily: "Inter Tight",
-            fontWeight: 700,
-            fontSize: 23,
-            letterSpacing: 5,
-            color: SKY,
-            textTransform: "uppercase",
-            marginBottom: 28,
-          }),
-          txt(tela.titulo, {
-            fontFamily: "Fraunces",
-            fontWeight: 600,
-            fontSize: 64,
-            lineHeight: 1.14,
-            color: CREAM,
-            marginBottom: 36,
-          }),
-          txt(tela.texto, {
-            fontFamily: "Inter Tight",
-            fontWeight: 500,
-            fontSize: 34,
-            lineHeight: 1.45,
-            color: MUTED,
-            marginBottom: 50,
-          }),
-          txt("ianewsbr.com", {
-            fontFamily: "Oswald",
-            fontWeight: 700,
-            fontSize: 72,
-            color: "#fff",
-            textTransform: "uppercase",
-            letterSpacing: 1,
-          }),
-          tela.collabs.length
-            ? txt(
-                "Em collab com " + tela.collabs.map((c) => "@" + c.replace(/^@/, "")).join(" e "),
-                {
-                  fontFamily: "Inter Tight",
-                  fontWeight: 700,
-                  fontSize: 28,
-                  color: SKY,
-                  marginTop: 40,
-                },
-              )
-            : null,
-        ),
-        rodape("toda manhã, IA e negócios no Brasil"),
-      );
+        rodape(tela.credito, "perfil"),
+      ),
+    );
   }
+
+  const fs = tamTitulo(tela.frase, [[70, 54], [120, 50], [160, 44]], 40);
+  return el(
+    "div",
+    { style: base },
+    ...fundo(tela.foto, 36),
+    topo(tela.etiqueta),
+    corpo(
+      txt("\u201C", { fontFamily: "Syne", fontWeight: 800, fontSize: 112, lineHeight: 0.62, color: AZUL, height: 44 }),
+      txt(tela.frase, { fontFamily: "Syne", fontWeight: 700, fontSize: fs, lineHeight: 1.1, letterSpacing: -1, width: LARG, marginTop: 56 }),
+      el("div", { style: { display: "flex", marginTop: 46 } }, tracoComTexto(tela.assinatura)),
+      rodape(tela.credito, "perfil"),
+    ),
+  );
+}
+
+/** Monta as telas do template oficial a partir do texto da redação: capa + número e/ou frase.
+ *  Cada tela usa uma foto diferente quando houver (a capa sempre a primeira). */
+export function telasDoCarrossel(
+  c: {
+    etiqueta: string;
+    assinatura: string;
+    capa_titulo: string;
+    capa_subtitulo: string;
+    numero: { titulo: string; valor: string; rotulo: string } | null;
+    frase: { frase: string; assinatura: string } | null;
+  },
+  fotos: string[],
+  credito: { capa: string | null; numero: string | null; frase: string | null },
+): Tela[] {
+  const foto = (i: number) => fotos[i] ?? fotos[fotos.length - 1] ?? null;
+  const telas: Tela[] = [
+    {
+      tipo: "capa",
+      etiqueta: c.etiqueta,
+      assinatura: c.assinatura,
+      titulo: c.capa_titulo,
+      subtitulo: c.capa_subtitulo || null,
+      foto: foto(0),
+      credito: credito.capa,
+    },
+  ];
+  if (c.numero)
+    telas.push({
+      tipo: "numero",
+      etiqueta: c.etiqueta,
+      titulo: c.numero.titulo,
+      valor: c.numero.valor,
+      rotulo: c.numero.rotulo,
+      foto: foto(1),
+      credito: credito.numero,
+    });
+  if (c.frase)
+    telas.push({
+      tipo: "frase",
+      etiqueta: c.etiqueta,
+      frase: c.frase.frase,
+      assinatura: c.frase.assinatura || c.assinatura,
+      foto: foto(telas.length),
+      credito: credito.frase,
+    });
+  return telas;
 }
 
 /** Troca símbolos que as fontes da marca não têm (saíam como quadrado na tela). */
@@ -422,17 +347,39 @@ function semSimbolosFaltando<T>(v: T): T {
   return v;
 }
 
+/** Foto pronta para a tela: recorte 4:5 pelo ponto de interesse (rosto), mais cor e brilho, como nas telas oficiais. */
+export async function fotoDaTela(url: string): Promise<string> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Foto ${res.status}: ${url}`);
+  return fotoDaTelaBytes(Buffer.from(await res.arrayBuffer()));
+}
+
+export async function fotoDaTelaBytes(bytes: Buffer): Promise<string> {
+  const { default: sharp } = await import("sharp");
+  const img = sharp(bytes).rotate();
+  const meta = await img.metadata();
+  const larga = (meta.width ?? 1) / (meta.height ?? 1) > 1.05;
+  // Retrato: tela cheia, com folga no topo para a cabeça. Paisagem: foto no alto (rosto menor, com
+  // respiro), e o rodapé escuro do template cobre a emenda.
+  const hFoto = larga ? 1000 : H;
+  const foto = await img
+    .resize(W, hFoto, { fit: "cover", position: larga ? sharp.strategy.attention : "north" })
+    .modulate({ brightness: 1.05, saturation: 1.12 })
+    .linear(1.06, -4)
+    .sharpen({ sigma: 0.8 })
+    .toBuffer();
+  const jpg = await sharp({ create: { width: W, height: H, channels: 3, background: FUNDO } })
+    .composite([{ input: foto, top: 0, left: 0 }])
+    .jpeg({ quality: 90 })
+    .toBuffer();
+  return `data:image/jpeg;base64,${jpg.toString("base64")}`;
+}
+
 export async function renderTelaPng(tela: Tela): Promise<Buffer> {
   tela = semSimbolosFaltando(tela);
-  const [{ default: satori }, { Resvg }] = await Promise.all([
-    import("satori"),
-    import("@resvg/resvg-js"),
-  ]);
-  const svg = await satori(arvore(tela) as never, {
-    width: W,
-    height: H,
-    fonts: (await fonts()) as never,
-  });
+  if (tela.foto && !tela.foto.startsWith("data:")) tela = { ...tela, foto: await fotoDaTela(tela.foto) };
+  const [{ default: satori }, { Resvg }] = await Promise.all([import("satori"), import("@resvg/resvg-js")]);
+  const svg = await satori(arvore(tela) as never, { width: W, height: H, fonts: (await fonts()) as never });
   const png = new Resvg(svg, { fitTo: { mode: "width", value: W } }).render().asPng();
   return Buffer.from(png);
 }

@@ -28,7 +28,7 @@ async function handle(request: Request) {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { redigirCarrosselNoticia } = await import("@/lib/automacao/ia.server");
-    const { renderTelaPng, fotoPublicaJpeg } = await import("@/lib/automacao/telas.server");
+    const { renderTelaPng, fotoPublicaJpeg, telasDoCarrossel } = await import("@/lib/automacao/telas.server");
 
     const { data: pendentes, error } = await db.rpc("auto_carrosseis_pendentes", {
       p_limite: limite,
@@ -84,46 +84,15 @@ async function handle(request: Request) {
           ),
         ).slice(0, 3);
 
-        const telas = [
-          {
-            tipo: "capa" as const,
-            kicker: "IA News",
-            titulo: c.capa.titulo,
-            destaque: c.capa.destaque,
-            subtitulo: c.capa.subtitulo,
-            foto,
-            credito: null,
-          },
-          {
-            tipo: "texto" as const,
-            eyebrow: c.texto.eyebrow || "O que aconteceu",
-            titulo: c.texto.titulo,
-            paragrafos: c.texto.paragrafos,
-            foto,
-          },
-          ...(c.numeros.length
-            ? [
-                {
-                  tipo: "numeros" as const,
-                  eyebrow: "Em números",
-                  titulo: c.texto.titulo,
-                  numeros: c.numeros,
-                },
-              ]
-            : []),
-          ...(c.frase
-            ? [
-                {
-                  tipo: "frase" as const,
-                  frase: c.frase.frase,
-                  quem: c.frase.quem,
-                  cargo: c.frase.cargo || null,
-                  foto,
-                },
-              ]
-            : []),
-          { tipo: "final" as const, titulo: c.final.titulo, texto: c.final.texto, collabs },
-        ];
+        const nomesFontes = Array.isArray(a.sources)
+          ? (a.sources as { name?: string }[]).map((x) => x.name).filter(Boolean).slice(0, 2).join(", ")
+          : "";
+        const credito = nomesFontes ? `Fonte: ${nomesFontes}` : null;
+        const telas = telasDoCarrossel(c.carrossel, foto ? [foto] : [], {
+          capa: credito,
+          numero: credito,
+          frase: credito,
+        });
         const urls: string[] = [];
         for (const [i, t] of telas.entries()) {
           const png = await renderTelaPng(t);
