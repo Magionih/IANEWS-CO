@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { cronUnauthorized } from "@/lib/cron-auth.server";
 import { asaas, asaasKey, asaasWebhookToken } from "@/lib/asaas.server";
 
-/* Registra (uma vez) o webhook do Asaas que confirma os pagamentos do Palco. Só roda com o token de rotina.
+/* Registra (uma vez) o webhook do Asaas que confirma os pagamentos do Palco e dos contratos do CRM. Só roda com o token de rotina.
    Confere a chave (/myAccount) e não duplica se já existir um webhook para a mesma URL. */
 
 const URL_WEBHOOK = "https://ianewsbr.com/api/public/hooks/asaas";
@@ -19,7 +19,7 @@ async function handle(request: Request) {
     const lista = await asaas<{ data?: any[] }>("/webhooks");
     const existente = (lista.data ?? []).find((w) => w.url === URL_WEBHOOK);
     const corpo = {
-      name: "IA News · Palco",
+      name: "IA News · Palco e CRM",
       url: URL_WEBHOOK,
       email: "ianewscomercial@gmail.com",
       enabled: true,

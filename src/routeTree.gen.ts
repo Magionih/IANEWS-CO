@@ -86,6 +86,7 @@ import { Route as ApiPublicHooksDailyNewsletterRouteImport } from './routes/api/
 import { Route as ApiPublicHooksDailyPushRouteImport } from './routes/api/public/hooks/daily-push'
 import { Route as ApiPublicHooksEmailFrioRouteImport } from './routes/api/public/hooks/email-frio'
 import { Route as ApiPublicHooksEnriquecerRouteImport } from './routes/api/public/hooks/enriquecer'
+import { Route as ApiPublicHooksFechamentoRouteImport } from './routes/api/public/hooks/fechamento'
 import { Route as ApiPublicHooksIndexnowRouteImport } from './routes/api/public/hooks/indexnow'
 import { Route as ApiPublicHooksIngestNewsRouteImport } from './routes/api/public/hooks/ingest-news'
 import { Route as ApiPublicHooksInstagramRouteImport } from './routes/api/public/hooks/instagram'
@@ -492,6 +493,12 @@ const ApiPublicHooksEnriquecerRoute =
     path: '/api/public/hooks/enriquecer',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksFechamentoRoute =
+  ApiPublicHooksFechamentoRouteImport.update({
+    id: '/api/public/hooks/fechamento',
+    path: '/api/public/hooks/fechamento',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksIndexnowRoute = ApiPublicHooksIndexnowRouteImport.update({
   id: '/api/public/hooks/indexnow',
   path: '/api/public/hooks/indexnow',
@@ -648,6 +655,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/daily-push': typeof ApiPublicHooksDailyPushRoute
   '/api/public/hooks/email-frio': typeof ApiPublicHooksEmailFrioRoute
   '/api/public/hooks/enriquecer': typeof ApiPublicHooksEnriquecerRoute
+  '/api/public/hooks/fechamento': typeof ApiPublicHooksFechamentoRoute
   '/api/public/hooks/indexnow': typeof ApiPublicHooksIndexnowRoute
   '/api/public/hooks/ingest-news': typeof ApiPublicHooksIngestNewsRoute
   '/api/public/hooks/instagram': typeof ApiPublicHooksInstagramRoute
@@ -740,6 +748,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/daily-push': typeof ApiPublicHooksDailyPushRoute
   '/api/public/hooks/email-frio': typeof ApiPublicHooksEmailFrioRoute
   '/api/public/hooks/enriquecer': typeof ApiPublicHooksEnriquecerRoute
+  '/api/public/hooks/fechamento': typeof ApiPublicHooksFechamentoRoute
   '/api/public/hooks/indexnow': typeof ApiPublicHooksIndexnowRoute
   '/api/public/hooks/ingest-news': typeof ApiPublicHooksIngestNewsRoute
   '/api/public/hooks/instagram': typeof ApiPublicHooksInstagramRoute
@@ -834,6 +843,7 @@ export interface FileRoutesById {
   '/api/public/hooks/daily-push': typeof ApiPublicHooksDailyPushRoute
   '/api/public/hooks/email-frio': typeof ApiPublicHooksEmailFrioRoute
   '/api/public/hooks/enriquecer': typeof ApiPublicHooksEnriquecerRoute
+  '/api/public/hooks/fechamento': typeof ApiPublicHooksFechamentoRoute
   '/api/public/hooks/indexnow': typeof ApiPublicHooksIndexnowRoute
   '/api/public/hooks/ingest-news': typeof ApiPublicHooksIngestNewsRoute
   '/api/public/hooks/instagram': typeof ApiPublicHooksInstagramRoute
@@ -928,6 +938,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/daily-push'
     | '/api/public/hooks/email-frio'
     | '/api/public/hooks/enriquecer'
+    | '/api/public/hooks/fechamento'
     | '/api/public/hooks/indexnow'
     | '/api/public/hooks/ingest-news'
     | '/api/public/hooks/instagram'
@@ -1020,6 +1031,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/daily-push'
     | '/api/public/hooks/email-frio'
     | '/api/public/hooks/enriquecer'
+    | '/api/public/hooks/fechamento'
     | '/api/public/hooks/indexnow'
     | '/api/public/hooks/ingest-news'
     | '/api/public/hooks/instagram'
@@ -1113,6 +1125,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/daily-push'
     | '/api/public/hooks/email-frio'
     | '/api/public/hooks/enriquecer'
+    | '/api/public/hooks/fechamento'
     | '/api/public/hooks/indexnow'
     | '/api/public/hooks/ingest-news'
     | '/api/public/hooks/instagram'
@@ -1205,6 +1218,7 @@ export interface RootRouteChildren {
   ApiPublicHooksDailyPushRoute: typeof ApiPublicHooksDailyPushRoute
   ApiPublicHooksEmailFrioRoute: typeof ApiPublicHooksEmailFrioRoute
   ApiPublicHooksEnriquecerRoute: typeof ApiPublicHooksEnriquecerRoute
+  ApiPublicHooksFechamentoRoute: typeof ApiPublicHooksFechamentoRoute
   ApiPublicHooksIndexnowRoute: typeof ApiPublicHooksIndexnowRoute
   ApiPublicHooksIngestNewsRoute: typeof ApiPublicHooksIngestNewsRoute
   ApiPublicHooksInstagramRoute: typeof ApiPublicHooksInstagramRoute
@@ -1762,6 +1776,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksEnriquecerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/fechamento': {
+      id: '/api/public/hooks/fechamento'
+      path: '/api/public/hooks/fechamento'
+      fullPath: '/api/public/hooks/fechamento'
+      preLoaderRoute: typeof ApiPublicHooksFechamentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/indexnow': {
       id: '/api/public/hooks/indexnow'
       path: '/api/public/hooks/indexnow'
@@ -1953,6 +1974,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksDailyPushRoute: ApiPublicHooksDailyPushRoute,
   ApiPublicHooksEmailFrioRoute: ApiPublicHooksEmailFrioRoute,
   ApiPublicHooksEnriquecerRoute: ApiPublicHooksEnriquecerRoute,
+  ApiPublicHooksFechamentoRoute: ApiPublicHooksFechamentoRoute,
   ApiPublicHooksIndexnowRoute: ApiPublicHooksIndexnowRoute,
   ApiPublicHooksIngestNewsRoute: ApiPublicHooksIngestNewsRoute,
   ApiPublicHooksInstagramRoute: ApiPublicHooksInstagramRoute,

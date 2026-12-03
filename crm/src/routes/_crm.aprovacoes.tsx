@@ -23,6 +23,7 @@ export const Route = createFileRoute("/_crm/aprovacoes")({
 });
 
 const NOME_AGENTE: Record<string, string> = {
+  fechamento: "Fechamento · contrato e pagamento",
   copiloto: "Copiloto · resposta",
   followup: "Follow-up",
   posvenda: "Pós-venda",
@@ -56,7 +57,7 @@ function AprovacoesPage() {
     (acc[a.agente] ??= []).push(a);
     return acc;
   }, {});
-  const ordem = ["copiloto", "followup", "posvenda", "publicacao", "relacionamento"];
+  const ordem = ["fechamento", "copiloto", "followup", "posvenda", "publicacao", "relacionamento"];
 
   return (
     <div className="space-y-6">
@@ -160,11 +161,18 @@ function CartaoAcao({ acao }: { acao: AcaoProposta }) {
         </div>
       )}
 
-      {acao.arquivo && (
+      {acao.arquivo?.startsWith("contrato:") ? (
+        <div className="text-sm">
+          Envie junto o PDF do contrato:{" "}
+          <Link to="/fechamento" search={{ c: acao.arquivo.slice(9) }} className="font-medium text-primary underline">
+            abrir e baixar o contrato
+          </Link>
+        </div>
+      ) : acao.arquivo ? (
         <div className="text-sm">
           Arquivo para enviar sem legenda: <span className="font-medium">{acao.arquivo}</span>
         </div>
-      )}
+      ) : null}
 
       <div className="space-y-2">
         {msgs.map((m, i) => (

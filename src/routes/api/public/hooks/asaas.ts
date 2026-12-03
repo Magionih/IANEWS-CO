@@ -4,8 +4,10 @@ import { timingSafeEqual } from "crypto";
 import { asaasWebhookToken } from "@/lib/asaas.server";
 import { capiCompraPalco } from "@/lib/meta-capi.server";
 
-/* Webhook do Asaas: quando a cobrança do Palco é paga, marca a inscrição como paga.
-   O gatilho palco_inscricao_status leva o negócio do CRM para Confirmado. Confere o cabeçalho asaas-access-token. */
+/* Webhook do Asaas (um só para a conta). Confere o cabeçalho asaas-access-token.
+   - Cobrança do Palco: marca a inscrição como paga; o gatilho palco_inscricao_status leva o negócio para Confirmado.
+   - Link de pagamento do CRM (contratos do Agente de Fechamento): dá baixa em auto_pagamentos; o gatilho
+     auto_pagamento_baixa marca o negócio como pago, abre a nota fiscal e avisa o Henrique. */
 
 function igual(a: string, b: string) {
   const x = Buffer.from(a);
@@ -27,11 +29,26 @@ export const Route = createFileRoute("/api/public/hooks/asaas")({
         const body = (await request.json().catch(() => ({}))) as { event?: string; payment?: Record<string, any> };
         const p = body.payment ?? {};
         const ref = String(p.externalReference ?? "");
-        if (!body.event || !UUID.test(ref)) return Response.json({ ok: true, ignorado: true });
+        if (!body.event) return Response.json({ ok: true, ignorado: true });
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as any;
         const agora = new Date().toISOString();
+
+        // Não é inscrição do Palco: tenta os links de pagamento do CRM (referência = auto_pagamentos.id ou id do link)
+        const palco = UUID.test(ref)
+          ? (await db.from("palco_inscricoes").select("id").eq("id", ref).maybeSingle()).data
+          : null;
+        if (!palco) {
+          if (!UUID.test(ref) && !p.paymentLink) return Response.json({ ok: true, ignorado: true });
+          try {
+            const { baixarPagamentoCrm } = await import("@/lib/agentes/fechamento.server");
+            return Response.json(await baixarPagamentoCrm(body.event, p));
+          } catch (err) {
+            console.error("[asaas] baixa do CRM falhou", err instanceof Error ? err.message : err);
+            return Response.json({ ok: false }, { status: 500 });
+          }
+        }
 
         if (PAGOS.has(body.event)) {
           await db

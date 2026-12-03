@@ -19,6 +19,7 @@ import { Route as CrmClientesRouteImport } from './routes/_crm.clientes'
 import { Route as CrmComercialRouteImport } from './routes/_crm.comercial'
 import { Route as CrmConfigRouteImport } from './routes/_crm.config'
 import { Route as CrmDirectRouteImport } from './routes/_crm.direct'
+import { Route as CrmFechamentoRouteImport } from './routes/_crm.fechamento'
 import { Route as CrmFilaRouteImport } from './routes/_crm.fila'
 import { Route as CrmFinanceiroRouteImport } from './routes/_crm.financeiro'
 import { Route as CrmIndicadoresRouteImport } from './routes/_crm.indicadores'
@@ -87,6 +88,11 @@ const CrmConfigRoute = CrmConfigRouteImport.update({
 const CrmDirectRoute = CrmDirectRouteImport.update({
   id: '/direct',
   path: '/direct',
+  getParentRoute: () => CrmRoute,
+} as any)
+const CrmFechamentoRoute = CrmFechamentoRouteImport.update({
+  id: '/fechamento',
+  path: '/fechamento',
   getParentRoute: () => CrmRoute,
 } as any)
 const CrmFilaRoute = CrmFilaRouteImport.update({
@@ -200,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/comercial': typeof CrmComercialRoute
   '/config': typeof CrmConfigRoute
   '/direct': typeof CrmDirectRoute
+  '/fechamento': typeof CrmFechamentoRoute
   '/fila': typeof CrmFilaRoute
   '/financeiro': typeof CrmFinanceiroRoute
   '/indicadores': typeof CrmIndicadoresRoute
@@ -230,6 +237,7 @@ export interface FileRoutesByTo {
   '/comercial': typeof CrmComercialRoute
   '/config': typeof CrmConfigRoute
   '/direct': typeof CrmDirectRoute
+  '/fechamento': typeof CrmFechamentoRoute
   '/fila': typeof CrmFilaRoute
   '/financeiro': typeof CrmFinanceiroRoute
   '/indicadores': typeof CrmIndicadoresRoute
@@ -263,6 +271,7 @@ export interface FileRoutesById {
   '/_crm/comercial': typeof CrmComercialRoute
   '/_crm/config': typeof CrmConfigRoute
   '/_crm/direct': typeof CrmDirectRoute
+  '/_crm/fechamento': typeof CrmFechamentoRoute
   '/_crm/fila': typeof CrmFilaRoute
   '/_crm/financeiro': typeof CrmFinanceiroRoute
   '/_crm/indicadores': typeof CrmIndicadoresRoute
@@ -297,6 +306,7 @@ export interface FileRouteTypes {
     | '/comercial'
     | '/config'
     | '/direct'
+    | '/fechamento'
     | '/fila'
     | '/financeiro'
     | '/indicadores'
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | '/comercial'
     | '/config'
     | '/direct'
+    | '/fechamento'
     | '/fila'
     | '/financeiro'
     | '/indicadores'
@@ -359,6 +370,7 @@ export interface FileRouteTypes {
     | '/_crm/comercial'
     | '/_crm/config'
     | '/_crm/direct'
+    | '/_crm/fechamento'
     | '/_crm/fila'
     | '/_crm/financeiro'
     | '/_crm/indicadores'
@@ -459,6 +471,13 @@ declare module '@tanstack/react-router' {
       path: '/direct'
       fullPath: '/direct'
       preLoaderRoute: typeof CrmDirectRouteImport
+      parentRoute: typeof CrmRoute
+    }
+    '/_crm/fechamento': {
+      id: '/_crm/fechamento'
+      path: '/fechamento'
+      fullPath: '/fechamento'
+      preLoaderRoute: typeof CrmFechamentoRouteImport
       parentRoute: typeof CrmRoute
     }
     '/_crm/fila': {
@@ -612,6 +631,7 @@ interface CrmRouteChildren {
   CrmComercialRoute: typeof CrmComercialRoute
   CrmConfigRoute: typeof CrmConfigRoute
   CrmDirectRoute: typeof CrmDirectRoute
+  CrmFechamentoRoute: typeof CrmFechamentoRoute
   CrmFilaRoute: typeof CrmFilaRoute
   CrmFinanceiroRoute: typeof CrmFinanceiroRoute
   CrmIndicadoresRoute: typeof CrmIndicadoresRoute
@@ -641,6 +661,7 @@ const CrmRouteChildren: CrmRouteChildren = {
   CrmComercialRoute: CrmComercialRoute,
   CrmConfigRoute: CrmConfigRoute,
   CrmDirectRoute: CrmDirectRoute,
+  CrmFechamentoRoute: CrmFechamentoRoute,
   CrmFilaRoute: CrmFilaRoute,
   CrmFinanceiroRoute: CrmFinanceiroRoute,
   CrmIndicadoresRoute: CrmIndicadoresRoute,
