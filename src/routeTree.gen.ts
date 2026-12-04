@@ -101,9 +101,6 @@ import { Route as ApiPublicHooksRadarExternoRouteImport } from './routes/api/pub
 import { Route as ApiPublicHooksResumoDiarioRouteImport } from './routes/api/public/hooks/resumo-diario'
 import { Route as ApiPublicHooksWeeklyRankingRouteImport } from './routes/api/public/hooks/weekly-ranking'
 import { Route as ApiPublicHooksWhatsappRouteImport } from './routes/api/public/hooks/whatsapp'
-import { Route as ApiPublicHooksWhatsappEnviarRouteImport } from './routes/api/public/hooks/whatsapp-enviar'
-import { Route as ApiPublicHooksWhatsappSetupRouteImport } from './routes/api/public/hooks/whatsapp-setup'
-import { Route as ApiPublicHooksWhatsappYcloudRouteImport } from './routes/api/public/hooks/whatsapp-ycloud'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -580,24 +577,6 @@ const ApiPublicHooksWhatsappRoute = ApiPublicHooksWhatsappRouteImport.update({
   path: '/api/public/hooks/whatsapp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicHooksWhatsappEnviarRoute =
-  ApiPublicHooksWhatsappEnviarRouteImport.update({
-    id: '/api/public/hooks/whatsapp-enviar',
-    path: '/api/public/hooks/whatsapp-enviar',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksWhatsappSetupRoute =
-  ApiPublicHooksWhatsappSetupRouteImport.update({
-    id: '/api/public/hooks/whatsapp-setup',
-    path: '/api/public/hooks/whatsapp-setup',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksWhatsappYcloudRoute =
-  ApiPublicHooksWhatsappYcloudRouteImport.update({
-    id: '/api/public/hooks/whatsapp-ycloud',
-    path: '/api/public/hooks/whatsapp-ycloud',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -691,9 +670,6 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/resumo-diario': typeof ApiPublicHooksResumoDiarioRoute
   '/api/public/hooks/weekly-ranking': typeof ApiPublicHooksWeeklyRankingRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
-  '/api/public/hooks/whatsapp-enviar': typeof ApiPublicHooksWhatsappEnviarRoute
-  '/api/public/hooks/whatsapp-setup': typeof ApiPublicHooksWhatsappSetupRoute
-  '/api/public/hooks/whatsapp-ycloud': typeof ApiPublicHooksWhatsappYcloudRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -787,9 +763,6 @@ export interface FileRoutesByTo {
   '/api/public/hooks/resumo-diario': typeof ApiPublicHooksResumoDiarioRoute
   '/api/public/hooks/weekly-ranking': typeof ApiPublicHooksWeeklyRankingRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
-  '/api/public/hooks/whatsapp-enviar': typeof ApiPublicHooksWhatsappEnviarRoute
-  '/api/public/hooks/whatsapp-setup': typeof ApiPublicHooksWhatsappSetupRoute
-  '/api/public/hooks/whatsapp-ycloud': typeof ApiPublicHooksWhatsappYcloudRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -885,9 +858,6 @@ export interface FileRoutesById {
   '/api/public/hooks/resumo-diario': typeof ApiPublicHooksResumoDiarioRoute
   '/api/public/hooks/weekly-ranking': typeof ApiPublicHooksWeeklyRankingRoute
   '/api/public/hooks/whatsapp': typeof ApiPublicHooksWhatsappRoute
-  '/api/public/hooks/whatsapp-enviar': typeof ApiPublicHooksWhatsappEnviarRoute
-  '/api/public/hooks/whatsapp-setup': typeof ApiPublicHooksWhatsappSetupRoute
-  '/api/public/hooks/whatsapp-ycloud': typeof ApiPublicHooksWhatsappYcloudRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -983,9 +953,6 @@ export interface FileRouteTypes {
     | '/api/public/hooks/resumo-diario'
     | '/api/public/hooks/weekly-ranking'
     | '/api/public/hooks/whatsapp'
-    | '/api/public/hooks/whatsapp-enviar'
-    | '/api/public/hooks/whatsapp-setup'
-    | '/api/public/hooks/whatsapp-ycloud'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -1079,9 +1046,6 @@ export interface FileRouteTypes {
     | '/api/public/hooks/resumo-diario'
     | '/api/public/hooks/weekly-ranking'
     | '/api/public/hooks/whatsapp'
-    | '/api/public/hooks/whatsapp-enviar'
-    | '/api/public/hooks/whatsapp-setup'
-    | '/api/public/hooks/whatsapp-ycloud'
   id:
     | '__root__'
     | '/'
@@ -1176,9 +1140,6 @@ export interface FileRouteTypes {
     | '/api/public/hooks/resumo-diario'
     | '/api/public/hooks/weekly-ranking'
     | '/api/public/hooks/whatsapp'
-    | '/api/public/hooks/whatsapp-enviar'
-    | '/api/public/hooks/whatsapp-setup'
-    | '/api/public/hooks/whatsapp-ycloud'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1272,9 +1233,6 @@ export interface RootRouteChildren {
   ApiPublicHooksResumoDiarioRoute: typeof ApiPublicHooksResumoDiarioRoute
   ApiPublicHooksWeeklyRankingRoute: typeof ApiPublicHooksWeeklyRankingRoute
   ApiPublicHooksWhatsappRoute: typeof ApiPublicHooksWhatsappRoute
-  ApiPublicHooksWhatsappEnviarRoute: typeof ApiPublicHooksWhatsappEnviarRoute
-  ApiPublicHooksWhatsappSetupRoute: typeof ApiPublicHooksWhatsappSetupRoute
-  ApiPublicHooksWhatsappYcloudRoute: typeof ApiPublicHooksWhatsappYcloudRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1923,27 +1881,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksWhatsappRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/whatsapp-enviar': {
-      id: '/api/public/hooks/whatsapp-enviar'
-      path: '/api/public/hooks/whatsapp-enviar'
-      fullPath: '/api/public/hooks/whatsapp-enviar'
-      preLoaderRoute: typeof ApiPublicHooksWhatsappEnviarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/whatsapp-setup': {
-      id: '/api/public/hooks/whatsapp-setup'
-      path: '/api/public/hooks/whatsapp-setup'
-      fullPath: '/api/public/hooks/whatsapp-setup'
-      preLoaderRoute: typeof ApiPublicHooksWhatsappSetupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/whatsapp-ycloud': {
-      id: '/api/public/hooks/whatsapp-ycloud'
-      path: '/api/public/hooks/whatsapp-ycloud'
-      fullPath: '/api/public/hooks/whatsapp-ycloud'
-      preLoaderRoute: typeof ApiPublicHooksWhatsappYcloudRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -2052,9 +1989,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksResumoDiarioRoute: ApiPublicHooksResumoDiarioRoute,
   ApiPublicHooksWeeklyRankingRoute: ApiPublicHooksWeeklyRankingRoute,
   ApiPublicHooksWhatsappRoute: ApiPublicHooksWhatsappRoute,
-  ApiPublicHooksWhatsappEnviarRoute: ApiPublicHooksWhatsappEnviarRoute,
-  ApiPublicHooksWhatsappSetupRoute: ApiPublicHooksWhatsappSetupRoute,
-  ApiPublicHooksWhatsappYcloudRoute: ApiPublicHooksWhatsappYcloudRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
