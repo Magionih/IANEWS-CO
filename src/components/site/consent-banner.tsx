@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 
 export type ConsentValue = "all" | "essential";
@@ -47,10 +47,33 @@ export function openConsentSettings() {
 
 export function ConsentBanner() {
   const { consent, ready } = useConsent();
-  if (!ready || consent) return null;
+  const ref = useRef<HTMLDivElement>(null);
+  const visivel = ready && !consent;
+
+  // Publica a altura do aviso em --consent-h para as barras fixas (ex.: botão dos funis)
+  // ficarem acima dele em vez de escondidas embaixo.
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = ref.current;
+    if (!visivel || !el) {
+      root.style.removeProperty("--consent-h");
+      return;
+    }
+    const medir = () => root.style.setProperty("--consent-h", `${el.offsetHeight}px`);
+    medir();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      root.style.removeProperty("--consent-h");
+    };
+  }, [visivel]);
+
+  if (!visivel) return null;
 
   return (
     <div
+      ref={ref}
       role="dialog"
       aria-label="Preferências de privacidade e cookies"
       style={{
